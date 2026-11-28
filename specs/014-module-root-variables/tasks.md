@@ -158,13 +158,13 @@ root, and what a site does instead (FR-004).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T017 [P] In `CHANGELOG.md`, the Unreleased section, "Fixed" (FR-006): `spack_env` found no module root written with `$env` (or any Spack variable but `$spack`). It looked at the literal path. In 0.0.1 to 0.0.4, a site with such a root (spack-stack's `$env/modules`) saw:
+- [X] T017 [P] In `CHANGELOG.md`, the Unreleased section, "Fixed" (FR-006): `spack_env` found no module root written with `$env` (or any Spack variable but `$spack`). It looked at the literal path. In 0.0.1 to 0.0.4, a site with such a root (spack-stack's `$env/modules`) saw:
   - its module files regenerated with `--delete-tree` on every run;
   - `modules_reason: missing_root`, and the run reporting no change;
   - anything else under the root lost each time.
 
   The module now asks Spack for the root, and fails on one Spack cannot resolve. A second line: check mode now sees what the real environment has installed when its install tree is written with `$env`. A third: a stamp from before the fix causes one regeneration, reported. Add `specs/014-module-root-variables` to the section's opening line.
-- [ ] T018 [P] In `README.md`, "One module tree, several environments" or "Building an environment", wherever it names a module root's variables: say that a root may use any of Spack's variables, `$env` included, and is found as Spack resolves it
+- [X] T018 [P] In `README.md`, "One module tree, several environments" or "Building an environment", wherever it names a module root's variables: say that a root may use any of Spack's variables, `$env` included, and is found as Spack resolves it
 - [ ] T019 Run `just test`
 - [ ] T020 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes
 - [ ] T021 Check every FR-001–FR-007 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (the environment given by a link; check mode; `$env` in the install tree; an existing stamp; Lmod), and the scenarios of [quickstart.md](quickstart.md), against a test or a task above. Add any that are missing: Lmod's root resolved the same way is at least one unit test, its name containing `module_root`. Record SC-003 as the Cloud Sandbox's to judge, and SC-001's "10 runs out of 10" as held by T006's ten runs against the stand-in and T008's second run on each real version

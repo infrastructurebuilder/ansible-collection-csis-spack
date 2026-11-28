@@ -2,11 +2,32 @@
 
 ## Unreleased
 
-[specs/006-known-limits](specs/006-known-limits/spec.md) and
-[specs/012-remove-attic](specs/012-remove-attic/spec.md). Nothing a
-playbook passes changes.
+[specs/006-known-limits](specs/006-known-limits/spec.md),
+[specs/012-remove-attic](specs/012-remove-attic/spec.md) and
+[specs/014-module-root-variables](specs/014-module-root-variables/spec.md).
+Nothing a playbook passes changes.
 
 ### Fixed
+
+- `spack_env` did not find a module root written with `$env`, or with any
+  of Spack's variables but `$spack`: it looked for the literal path
+  `$env/modules`. In 0.0.1 to 0.0.4, a site with such a root (spack-stack
+  writes `$env/modules`) saw its module files regenerated with
+  `--delete-tree` on every run, with `modules_reason: missing_root`,
+  `modules_refreshed: []` and the run reporting no change; anything else
+  kept under the root, such as spack-stack's meta-modules, was lost each
+  time. The module now asks Spack for each root inside the environment, and
+  fails, before regenerating anything, on a root Spack cannot resolve.
+- `spack_env` in check mode now sees what the real environment has
+  installed when its install tree is written with `$env` (`$env/install`):
+  its copy is given the real store root, and a store inside the
+  environment's directory is no longer copied into the preview. Before,
+  the preview could report the whole environment as to be installed after
+  runs that changed nothing.
+- A stamp (`.spack-env/csis_spack.modules.json`) written by 0.0.4 or earlier
+  with the literal root makes the first run after this fix regenerate once,
+  with `modules_reason: files_changed`; the stamp it writes is correct. An
+  environment named through a link is compared as the same tree.
 
 - `spack_env` in check mode reads the paths that `spack.yaml` gives
   relatively, in `include:` and in `develop:`, where they are. Before, the
