@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+[specs/006-known-limits](specs/006-known-limits/spec.md) and
+[specs/012-remove-attic](specs/012-remove-attic/spec.md). Nothing a
+playbook passes changes.
+
+### Fixed
+
+- `spack_env` in check mode reads the paths that `spack.yaml` gives
+  relatively, in `include:` and in `develop:`, where they are. Before, the
+  preview's copy failed on an include above the environment's directory
+  ("Required path ... does not exist"), and recorded the copy's own path for
+  a develop package, so it said the environment would concretize when a real
+  run would not. The copy's relative paths are now rewritten to the real
+  environment's absolute paths, with Spack's own Python, before it is
+  concretized; a `spack.yaml` with neither key is previewed as before.
+- `spack_buildcache_push` with `force: once` and `update_index: true`
+  rebuilds the mirror's index after the forced push too. Before, when the
+  mirror lacked nothing else, the push that followed sent nothing, and the
+  index was not rebuilt after the packages were overwritten.
+
+### Removed
+
+- The repository's retired plans, the directory `ATTIC/` of the plans made
+  before it adopted Spec Kit. The specs 001 and 007 to 011 hold everything
+  in it, and [specs/012-remove-attic/coverage/](specs/012-remove-attic/coverage/README.md)
+  records where each part went. It was never in the collection's tarball,
+  so nothing a user installs changes.
+
+### Documented
+
+- `spack_buildcache_push`'s `update_index`: Spack rebuilds the mirror's
+  index only after a push that sent something, so a repeat run changes
+  nothing. An index changed by other means is not put right by such a run;
+  run `spack buildcache update-index` for that, in a `command` step. Tried
+  against Spack 1.0.0, 1.1.0 and 1.2.0, and held by a test against each.
+
 ## 0.0.4 (2026-11-27)
 
 [specs/004-install-spack](specs/004-install-spack/spec.md) and
@@ -176,5 +213,5 @@ single commit, so their commits are no longer in it either. Everything they
 held is in 0.0.1, above. A `requirements.yml` that names one of those tags no
 longer installs; name 0.0.1 instead.
 
-Their plans are kept, as history only, in
-[ATTIC/COLL-INPROGRESS/](ATTIC/COLL-INPROGRESS/).
+Their plans are recorded in the specs 007 to 011 and 001; see
+[specs/README.md](specs/README.md).
