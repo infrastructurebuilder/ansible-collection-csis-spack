@@ -6,12 +6,23 @@
 Cloud Sandbox (its spec 004, T020): the collection's bug "gets a spec of its
 own in ansible-collection-csis-spack".
 
-**Status**: Draft
+**Status**: Done 2026-11-28: `just full-test` passing (369 unit, 33 integration on Spack 1.0.0, 1.1.0, 1.2.0). Not merged, not released; the defect is in 0.0.1 to 0.0.4, so a patch release is the operator's call.
 
 **Input**: User description: "spack_env reads the module root `$env/modules`
 from spack-stack's configuration without expanding `$env`, finds no such
 directory, and regenerates the modules with `--delete-tree` on every run,
 without reporting it."
+
+## Clarifications
+
+### Session 2026-11-28
+
+- Recorded on the operator's yes to the plan, 2026-11-28: `spack_env` asks
+  the Spack on the node for each module root (`spack.modules.common.root_path`,
+  inside the environment), in place of its own copy of Spack's rules
+  (FR-001); and in check mode it always gives the copy the real
+  environment's store root, not only when `spack.yaml` names `$env`
+  (FR-007).
 
 ## What happened
 

@@ -27,7 +27,10 @@ description:
     environment's directory.
   - In check mode a copy of the environment is concretized in a temporary
     directory. The result says whether C(spack.lock) would change and which
-    of its specs are not installed. Nothing is installed, and the environment
+    of its specs are not installed. The copy is given the real environment's
+    store root, so it sees what the real environment has installed, also
+    when its install tree is written with C($env) (C($env/install)); a store
+    inside the environment's directory is not copied. Nothing is installed, and the environment
     itself is not touched. Module files are reported as changing only when
     that is certain, when a root is missing or a file was changed by hand.
   - In check mode, paths that C(spack.yaml) gives relatively, in C(include:)
@@ -87,6 +90,13 @@ options:
   modules:
     description:
       - The module systems whose files are regenerated after installing.
+      - Each system's module root is the one Spack uses, from the environment's
+        C(modules:default:roots) or Spack's default, with Spack's variables
+        (C($env), C(${env}), C($spack), C(~)) as Spack resolves it inside the
+        environment. A root of C($env/modules) is the environment's own
+        C(modules) directory. A root Spack cannot resolve fails the task, with
+        the root and the variable it does not know, before anything is
+        regenerated ("is not a variable Spack knows").
     type: list
     elements: str
     choices: [tcl, lmod]
@@ -103,13 +113,22 @@ options:
       - C(always) regenerates them on every run.
       - The time Spack writes into each module file is never counted as a
         change.
+      - The module files are Spack's. Files changed or added under the root
+        after a refresh, by hand or by another tool, make the next run
+        regenerate them (C(files_changed)), and with I(delete_tree) what was
+        added is removed. A site where another tool writes under the root
+        (spack-stack's C(setup-meta-modules), for example) leaves I(modules)
+        empty and makes the module files itself, or keeps that tool's files
+        outside the root.
     type: str
     choices: [when_needed, always]
     default: when_needed
   delete_tree:
     description:
       - Regenerate the module files with C(--delete-tree), removing the
-        module tree first.
+        module tree first. That removes what another tool added under the
+        root too; see I(refresh_modules) for a site where another tool writes
+        there.
       - Spack's default module root is shared by every environment of that
         Spack. With I(delete_tree=true), regenerating for one environment
         removes the module files of the others; give each environment a root
@@ -280,17 +299,17 @@ with open(manifest, "w") as handle:
 """
 
 
-def concretize(spack, path, fresh):
+def concretize(spack, path, fresh, config=None):
     args = ["concretize", "--force", "-q"]
     if fresh:
         args.append("--fresh")
-    spack.run(spack.answered(args, words=1), env_path=path)
+    spack.run(spack.answered(args, words=1), env_path=path, config=config)
 
 
-def not_installed(spack, path):
+def not_installed(spack, path, config=None):
     """List the concrete specs of the environment that are not installed (externals aside)."""
     concrete, _roots = lock_specs(path)
-    installed = spack.installed(path)
+    installed = spack.installed(path, config=config)
     return [
         {"spec": concrete[digest].get("name"), "hash": digest}
         for digest in sorted(set(concrete) - set(installed))
@@ -299,7 +318,8 @@ def not_installed(spack, path):
 
 
 def tree_record(root):
-    return {"root": root, "digest": module_tree_digest(root)}
+    # The real path: the same tree named through a link is the same tree (spec 014, research R2b).
+    return {"root": os.path.realpath(root), "digest": module_tree_digest(root)}
 
 
 def refresh_reason(params, path, result, config, roots):
@@ -343,17 +363,32 @@ def rewrite_paths(spack, scratch, copy, path):
 def check(module, spack, params, result):
     """Concretize a copy of the environment and say what would change."""
     path = params["path"]
+    # The copy sees what the real environment has installed, also when the store
+    # is written "$env/install" (spec 014, research R3): it is given the real
+    # store root, and a store inside the environment's directory is not copied.
+    store = spack.store_root(path)
+    real_store = os.path.realpath(store)
+    settings = ["config:install_tree:root:%s" % store]
+    skipped = shutil.ignore_patterns(".spack-env", "log.*")
+
+    def ignore(directory, names):
+        left_out = set(skipped(directory, names))
+        left_out.update(
+            name for name in names if os.path.realpath(os.path.join(directory, name)) == real_store
+        )
+        return left_out
+
     scratch = tempfile.mkdtemp(prefix="spack-env-check-")
     try:
         copy = os.path.join(scratch, "env")
-        shutil.copytree(path, copy, ignore=shutil.ignore_patterns(".spack-env", "log.*"))
+        shutil.copytree(path, copy, ignore=ignore)
         rewrite_paths(spack, scratch, copy, path)
-        concretize(spack, copy, params["fresh"])
+        concretize(spack, copy, params["fresh"], config=settings)
         result["concretized"] = file_digest(os.path.join(copy, "spack.lock")) != file_digest(
             os.path.join(path, "spack.lock")
         )
         if params["state"] == "installed":
-            result["installed"] = not_installed(spack, copy)
+            result["installed"] = not_installed(spack, copy, config=settings)
         _concrete, result["roots"] = lock_specs(copy)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
