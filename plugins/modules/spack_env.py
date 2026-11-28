@@ -27,7 +27,10 @@ description:
     environment's directory.
   - In check mode a copy of the environment is concretized in a temporary
     directory. The result says whether C(spack.lock) would change and which
-    of its specs are not installed. Nothing is installed, and the environment
+    of its specs are not installed. The copy is given the real environment's
+    store root, so it sees what the real environment has installed, also
+    when its install tree is written with C($env) (C($env/install)); a store
+    inside the environment's directory is not copied. Nothing is installed, and the environment
     itself is not touched. Module files are reported as changing only when
     that is certain, when a root is missing or a file was changed by hand.
   - In check mode, paths that C(spack.yaml) gives relatively, in C(include:)
@@ -87,6 +90,13 @@ options:
   modules:
     description:
       - The module systems whose files are regenerated after installing.
+      - Each system's module root is the one Spack uses, from the environment's
+        C(modules:default:roots) or Spack's default, with Spack's variables
+        (C($env), C(${env}), C($spack), C(~)) as Spack resolves it inside the
+        environment. A root of C($env/modules) is the environment's own
+        C(modules) directory. A root Spack cannot resolve fails the task, with
+        the root and the variable it does not know, before anything is
+        regenerated ("is not a variable Spack knows").
     type: list
     elements: str
     choices: [tcl, lmod]
@@ -103,13 +113,22 @@ options:
       - C(always) regenerates them on every run.
       - The time Spack writes into each module file is never counted as a
         change.
+      - The module files are Spack's. Files changed or added under the root
+        after a refresh, by hand or by another tool, make the next run
+        regenerate them (C(files_changed)), and with I(delete_tree) what was
+        added is removed. A site where another tool writes under the root
+        (spack-stack's C(setup-meta-modules), for example) leaves I(modules)
+        empty and makes the module files itself, or keeps that tool's files
+        outside the root.
     type: str
     choices: [when_needed, always]
     default: when_needed
   delete_tree:
     description:
       - Regenerate the module files with C(--delete-tree), removing the
-        module tree first.
+        module tree first. That removes what another tool added under the
+        root too; see I(refresh_modules) for a site where another tool writes
+        there.
       - Spack's default module root is shared by every environment of that
         Spack. With I(delete_tree=true), regenerating for one environment
         removes the module files of the others; give each environment a root

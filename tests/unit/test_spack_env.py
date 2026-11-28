@@ -515,3 +515,28 @@ def test_check_mode_does_not_copy_a_store_inside_the_environment(spack: Spack) -
     spack.module("spack_env", path=str(spack.env), check=True)
     assert "install" not in spack.state["concretized_entries"], spack.state["concretized_entries"]
     assert "spack.yaml" in spack.state["concretized_entries"]
+
+
+def test_the_module_root_and_what_a_refresh_does_under_it_are_documented() -> None:
+    """Spec 014, FR-004 and User Story 3: what a site reads about the root and a refresh."""
+    import yaml
+    from runner import ROOT
+
+    source = (ROOT / "plugins" / "modules" / "spack_env.py").read_text()
+    documentation = yaml.safe_load(source.split('DOCUMENTATION = r"""', 1)[1].split('"""', 1)[0])
+
+    def said(*keys: str) -> str:
+        node: Any = documentation
+        for key in keys:
+            node = node[key]
+        return " ".join(" ".join(node).split()).lower()
+
+    refresh = said("options", "refresh_modules", "description")
+    delete = said("options", "delete_tree", "description")
+    modules = said("options", "modules", "description")
+    description = said("description")
+    assert "files changed or added under the root" in refresh
+    assert "removes what another tool added" in delete
+    assert "another tool writes" in refresh + delete
+    assert "as spack resolves it" in modules and "cannot resolve fails the task" in modules
+    assert "also when its install tree is written with c($env)" in description

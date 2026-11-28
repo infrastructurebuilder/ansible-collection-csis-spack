@@ -146,13 +146,13 @@ root, and what a site does instead (FR-004).
 
 **Independent Test**: the documentation says it, and a test holds it.
 
-- [ ] T015 [US3] In `tests/unit/test_spack_env.py`, a test whose name contains `module_root`, reading `DOCUMENTATION` (as spec 006's `test_relative_paths_are_said_in_the_check_mode_note` does). Run it and see it fail. It checks that:
+- [X] T015 [US3] In `tests/unit/test_spack_env.py`, a test whose name contains `module_root`, reading `DOCUMENTATION` (as spec 006's `test_relative_paths_are_said_in_the_check_mode_note` does). Run it and see it fail. It checks that:
   - `refresh_modules` says files changed or added under the root make the next run regenerate them;
   - `delete_tree` says the root is emptied first, so what another tool added is removed;
   - one of them says what a site does when another tool writes there;
   - `modules` says the root is Spack's own, with its variables as Spack resolves them, and that a root Spack cannot resolve fails the task;
   - the check-mode note says the copy sees what the real environment has installed, also with an install tree written with `$env`.
-- [ ] T016 [US3] In `plugins/modules/spack_env.py`'s `DOCUMENTATION`, write those five, as [contracts/interface.md](contracts/interface.md), "Documentation", says. Name T014's new failure in its own words ("is not a variable Spack knows") in `spack_env`'s notes. If `README.md` has a section "## When a task fails" (spec 013's, if 013 was merged first), add the failure there too, because it comes from `plugins/module_utils/spack.py`, which 013's failures test reads against the README (analysis X1). For what a site does: leave `modules` empty and make the module files itself, or keep that tool's files outside the root. Run T015's test: it passes. Commit
+- [X] T016 [US3] In `plugins/modules/spack_env.py`'s `DOCUMENTATION`, write those five, as [contracts/interface.md](contracts/interface.md), "Documentation", says. Name T014's new failure in its own words ("is not a variable Spack knows") in `spack_env`'s notes. If `README.md` has a section "## When a task fails" (spec 013's, if 013 was merged first), add the failure there too, because it comes from `plugins/module_utils/spack.py`, which 013's failures test reads against the README (analysis X1). For what a site does: leave `modules` empty and make the module files itself, or keep that tool's files outside the root. Run T015's test: it passes. Commit
 
 ---
 
