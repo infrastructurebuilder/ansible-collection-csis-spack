@@ -43,13 +43,13 @@ root, and give the copy `-c` settings. The stand-in `spack` must answer
 these as the real one does (research R2, R3), or no unit test can see the
 fix.
 
-- [ ] T002 In `tests/unit/fake_spack.py`, add `expand(path, env, state)`, standing in for Spack's path resolution. It replaces `$env` and `${env}` with the `-e` directory (or leaves them as they are when there is none, as Spack does), `$spack` and `${spack}` with `state["root"]`, and a leading `~` with the home directory. Use it in `module <system> refresh` for the root it writes into, so that a root of `$env/modules` in `module_roots` is written under the environment's own `modules` directory, as the real Spack writes it
-- [ ] T003 In `tests/unit/fake_spack.py`, answer the two new `python -c` lines (`spack -e <env> python -c "…"`), each recognised by its code as `config_get_for` recognises the configuration lines. Leave the existing `python -c` lines as they are.
+- [X] T002 In `tests/unit/fake_spack.py`, add `expand(path, env, state)`, standing in for Spack's path resolution. It replaces `$env` and `${env}` with the `-e` directory (or leaves them as they are when there is none, as Spack does), `$spack` and `${spack}` with `state["root"]`, and a leading `~` with the home directory. Use it in `module <system> refresh` for the root it writes into, so that a root of `$env/modules` in `module_roots` is written under the environment's own `modules` directory, as the real Spack writes it
+- [X] T003 In `tests/unit/fake_spack.py`, answer the two new `python -c` lines (`spack -e <env> python -c "…"`), each recognised by its code as `config_get_for` recognises the configuration lines. Leave the existing `python -c` lines as they are.
   - **The `root_path` line:** print a JSON object of each system named in the code, mapped to `expand(module_roots.get(system) or <Spack's default for it>, env, state)`.
   - **The `STORE.root` line:** print `expand(state.get("store_root", "$spack/opt/spack"), env, state)`, Spack's own default (research R2b). Tests that need `$env/install` set `store_root` themselves.
   - **Recording:** add each to `calls`.
-- [ ] T004 In `tests/unit/fake_spack.py`, accept one or more leading `-c <setting>` before `-e`. Record each in the state key `command_line_config`, a list of the settings in the order given, and otherwise answer the command as without them. Document T002–T004 in the stand-in's docstring (state keys `store_root`, `command_line_config`; `module_roots` may hold Spack's variables)
-- [ ] T005 Run `just unit tests/unit/test_spack_env.py tests/unit/test_module_utils.py` and see every existing test still pass. Commit
+- [X] T004 In `tests/unit/fake_spack.py`, accept one or more leading `-c <setting>` before `-e`. Record each in the state key `command_line_config`, a list of the settings in the order given, and otherwise answer the command as without them. Document T002–T004 in the stand-in's docstring (state keys `store_root`, `command_line_config`; `module_roots` may hold Spack's variables)
+- [X] T005 Run `just unit tests/unit/test_spack_env.py tests/unit/test_module_utils.py` and see every existing test still pass. Commit
 
 **Checkpoint**: the stand-in resolves roots and store roots as Spack does; the module does not ask it yet.
 
