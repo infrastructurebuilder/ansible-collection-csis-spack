@@ -6,7 +6,7 @@
 Cloud Sandbox (its spec 004, T020): the collection's bug "gets a spec of its
 own in ansible-collection-csis-spack".
 
-**Status**: Done 2026-11-28: `just full-test` passing (369 unit, 33 integration on Spack 1.0.0, 1.1.0, 1.2.0). Not merged, not released; the defect is in 0.0.1 to 0.0.4, so a patch release is the operator's call.
+**Status**: Done 2026-11-28, with converge's T023: `just full-test` passing (370 unit, 36 integration on Spack 1.0.0, 1.1.0, 1.2.0). Merged into `develop`, not released; the defect is in 0.0.1 to 0.0.4, so a patch release is the operator's call.
 
 **Input**: User description: "spack_env reads the module root `$env/modules`
 from spack-stack's configuration without expanding `$env`, finds no such

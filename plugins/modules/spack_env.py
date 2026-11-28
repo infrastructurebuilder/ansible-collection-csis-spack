@@ -30,7 +30,10 @@ description:
     of its specs are not installed. The copy is given the real environment's
     store root, so it sees what the real environment has installed, also
     when its install tree is written with C($env) (C($env/install)); a store
-    inside the environment's directory is not copied. Nothing is installed, and the environment
+    inside the environment's directory is not copied. A store with no
+    database yet (nothing installed) is not given to the copy, because Spack
+    would create the database there; the copy gets an empty store of its
+    own, and nothing is written in the real one. Nothing is installed, and the environment
     itself is not touched. Module files are reported as changing only when
     that is certain, when a root is missing or a file was changed by hand.
   - In check mode, paths that C(spack.yaml) gives relatively, in C(include:)
@@ -368,7 +371,6 @@ def check(module, spack, params, result):
     # store root, and a store inside the environment's directory is not copied.
     store = spack.store_root(path)
     real_store = os.path.realpath(store)
-    settings = ["config:install_tree:root:%s" % store]
     skipped = shutil.ignore_patterns(".spack-env", "log.*")
 
     def ignore(directory, names):
@@ -379,6 +381,12 @@ def check(module, spack, params, result):
         return left_out
 
     scratch = tempfile.mkdtemp(prefix="spack-env-check-")
+    # Pointed at a store with no database, Spack creates <store>/.spack-db/lock
+    # (Spack 1.0 to 1.2; spec 014, T023). Such a store has nothing installed, so
+    # the copy is given an empty one of its own, and the real one is left alone.
+    if not os.path.isfile(os.path.join(store, ".spack-db", "lock")):
+        store = os.path.join(scratch, "store")
+    settings = ["config:install_tree:root:%s" % store]
     try:
         copy = os.path.join(scratch, "env")
         shutil.copytree(path, copy, ignore=ignore)

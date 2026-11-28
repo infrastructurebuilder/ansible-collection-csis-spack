@@ -492,8 +492,15 @@ def test_a_module_root_is_the_same_tree_by_a_link(spack: Spack, tmp_path: Any) -
     assert (result["changed"], result["modules_reason"]) == (False, "not_needed"), result
 
 
-def test_check_mode_gives_the_copy_the_env_root_store(spack: Spack) -> None:
+def installed_store(spack: Spack) -> None:
+    """A store under the environment with its database, as Spack leaves it after installing."""
     spack.update(store_root="$env/install")
+    (spack.env / "install" / ".spack-db").mkdir(parents=True)
+    (spack.env / "install" / ".spack-db" / "lock").write_text("")
+
+
+def test_check_mode_gives_the_copy_the_env_root_store(spack: Spack) -> None:
+    installed_store(spack)
     spack.module("spack_env", path=str(spack.env))
     preview = spack.module("spack_env", path=str(spack.env), check=True)
     assert (preview["changed"], preview["installed"]) == (False, []), preview
@@ -509,9 +516,7 @@ def test_check_mode_with_an_env_root_store_and_nothing_installed_lists_every_spe
 
 
 def test_check_mode_does_not_copy_a_store_inside_the_environment(spack: Spack) -> None:
-    spack.update(store_root="$env/install")
-    (spack.env / "install" / ".spack-db").mkdir(parents=True)
-    (spack.env / "install" / ".spack-db" / "index.json").write_text("{}")
+    installed_store(spack)
     spack.module("spack_env", path=str(spack.env), check=True)
     assert "install" not in spack.state["concretized_entries"], spack.state["concretized_entries"]
     assert "spack.yaml" in spack.state["concretized_entries"]
@@ -550,3 +555,16 @@ def test_an_lmod_module_root_with_env_is_found_as_tcls_is(spack: Spack) -> None:
     assert files_under(spack.env / "lmod") == ["gmake-77tetl5", "zlib-u7p436i"]
     again_ = spack.module("spack_env", path=str(spack.env), modules=["lmod"])
     assert again_["modules_reason"] == "not_needed"
+
+
+def test_check_mode_writes_nothing_into_a_store_with_no_database(spack: Spack) -> None:
+    """Spec 014, T023: Spack would create <store>/.spack-db/lock in a store it is pointed at."""
+    spack.update(store_root="$env/install")
+    preview = spack.module("spack_env", path=str(spack.env), check=True)
+    given = spack.state.get("command_line_config", [])
+    assert given, spack.state["calls"]
+    for setting in given:
+        store = setting.split("config:install_tree:root:", 1)[1]
+        assert not store.startswith(str(spack.env)), given
+    assert sorted(item["spec"] for item in preview["installed"]) == ["gmake", "zlib"]
+    assert not (spack.env / "install").exists()
