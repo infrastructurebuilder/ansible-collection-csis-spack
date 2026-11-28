@@ -70,6 +70,32 @@ a `$` fails the task before anything is regenerated, naming the root
 (FR-002). This is FR-001's "Spack's own" resolution, in place of the
 module's copy of Spack's rules.
 
+## R2b. Lmod, the default roots, other store roots, and a linked environment
+
+Tried the same day, on the same three versions, with one line printing
+`root_path('tcl', 'default')`, `root_path('lmod', 'default')` and
+`spack.store.STORE.root` inside each environment (analysis C1):
+
+| Environment | Tcl root | Lmod root | Store root |
+| --- | --- | --- | --- |
+| nothing configured | `<spack>/share/spack/modules` | `<spack>/share/spack/lmod` | `<spack>/opt/spack` |
+| roots `$env/modules`, `$env/lmod`; install tree `$env/install` | `<env>/modules` | `<env>/lmod` | `<env>/install` |
+| install tree `/tmp/csis-abs-store` | the defaults | the defaults | `/tmp/csis-abs-store` |
+| the second, given by a symbolic link `link` to it | `<…>/link/modules` | `<…>/link/lmod` | `<…>/link/install` |
+
+The answers are the same on 1.0.0, 1.1.0 and 1.2.0:
+- Lmod resolves exactly as Tcl does.
+- With nothing configured, Spack gives its own defaults, which are the
+  module's `DEFAULT_MODULE_ROOTS` today, so removing them changes nothing.
+- An absolute install tree comes back as written, so giving it to the copy
+  with `-c` is the value the copy would have had (decision 2).
+- Spack keeps the spelling it was given: an environment named through a link
+  has its roots under the link, not under the real directory.
+
+So for the spec's edge case ("the module compares the same tree whichever
+spelling it is given"), the stamp records each tree's root with
+`os.path.realpath`, and compares real paths.
+
 ## R3. Check mode, and `$env` in the install tree (FR-007)
 
 The environment was concretized and installed with `install --fake` (4

@@ -172,6 +172,13 @@ and what a site saw.
      modification times unchanged (SC-001).
   3. Check mode reports `installed: []` and no change (FR-007).
 
+### Spec 013
+
+Spec 013 adds a test that every failure message of
+`plugins/module_utils/spack.py` is in the README's "When a task fails".
+This spec adds one such message, so whichever of the two merges second
+writes it there (tasks T016). After 013, the inventory has a row for it.
+
 ## Project Structure
 
 ### Documentation (this feature)
