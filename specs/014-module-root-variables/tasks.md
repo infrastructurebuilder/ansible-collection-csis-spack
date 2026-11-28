@@ -165,10 +165,14 @@ root, and what a site does instead (FR-004).
 
   The module now asks Spack for the root, and fails on one Spack cannot resolve. A second line: check mode now sees what the real environment has installed when its install tree is written with `$env`. A third: a stamp from before the fix causes one regeneration, reported. Add `specs/014-module-root-variables` to the section's opening line.
 - [X] T018 [P] In `README.md`, "One module tree, several environments" or "Building an environment", wherever it names a module root's variables: say that a root may use any of Spack's variables, `$env` included, and is found as Spack resolves it
-- [ ] T019 Run `just test`
-- [ ] T020 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes
-- [ ] T021 Check every FR-001–FR-007 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (the environment given by a link; check mode; `$env` in the install tree; an existing stamp; Lmod), and the scenarios of [quickstart.md](quickstart.md), against a test or a task above. Add any that are missing: Lmod's root resolved the same way is at least one unit test, its name containing `module_root`. Record SC-003 as the Cloud Sandbox's to judge, and SC-001's "10 runs out of 10" as held by T006's ten runs against the stand-in and T008's second run on each real version
-- [ ] T022 Set the Status line of `specs/014-module-root-variables/spec.md` (done, the date, `just full-test` passing, not merged, not released) and spec 014's row in `specs/README.md` (State, Tasks: 22). Commit
+- [X] T019 Run `just test`
+- [X] T020 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes. (2026-11-28: the first run failed only in `ansible-test sanity`, on pylint's `disallowed-name` for a loop variable `_` in T006's test, which ruff cannot check. It was renamed, and the second run passed: 369 unit and 33 integration tests, sanity and the import check.)
+- [X] T021 Check every FR-001–FR-007 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (the environment given by a link; check mode; `$env` in the install tree; an existing stamp; Lmod), and the scenarios of [quickstart.md](quickstart.md), against a test or a task above. Add any that are missing: Lmod's root resolved the same way is at least one unit test, its name containing `module_root`. Record SC-003 as the Cloud Sandbox's to judge, and SC-001's "10 runs out of 10" as held by T006's ten runs against the stand-in and T008's second run on each real version. (Done 2026-11-28.
+  - **Functional requirements:** FR-001 by T006, T007, T008 and T010; FR-002 and FR-003 by T012; FR-004 by T015; FR-005 by T008 on three versions; FR-006 by T017; FR-007 by T008 and T013.
+  - **Success criteria:** SC-001 and SC-002 as said; SC-003 is the Cloud Sandbox's to judge.
+  - **Edge cases:** the link (T008, T012), check mode and `$env/install` (T008, T013), the store not copied (research R3b), the old stamp (T012), and Lmod (`test_an_lmod_module_root_with_env_is_found_as_tcls_is`, added here).
+  - **The quickstart:** its scenarios are these tests.)
+- [X] T022 Set the Status line of `specs/014-module-root-variables/spec.md` (done, the date, `just full-test` passing, not merged, not released) and spec 014's row in `specs/README.md` (State, Tasks: 22). Commit
 
 ---
 
