@@ -423,9 +423,9 @@ def test_an_env_root_is_found_regenerated_once_and_then_left_alone(spack: Spack)
     assert (first["changed"], first["modules_refreshed"]) == (True, ["tcl"]), first
     assert files_under(spack.env / "modules") == ["gmake-77tetl5", "zlib-u7p436i"]
     calls = len(spack.calls("module"))
-    for _ in range(10):
+    for run in range(1, 11):
         repeat = rooted(spack, "$env/modules")
-        assert (repeat["changed"], repeat["modules_reason"]) == (False, "not_needed"), repeat
+        assert (repeat["changed"], repeat["modules_reason"]) == (False, "not_needed"), (run, repeat)
     assert len(spack.calls("module")) == calls
 
 
