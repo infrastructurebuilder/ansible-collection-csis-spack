@@ -443,3 +443,19 @@ def test_an_env_root_is_regenerated_once_then_left_alone(
     assert (linked["failed"], linked["changed"], linked["modules_reason"]) == (False, False, "not_needed"), (
         linked
     )
+
+
+def test_a_preview_of_an_env_root_store_never_installed_writes_nothing(
+    tmp_path: Path, spack_env: dict[str, str], spack_version: str
+) -> None:
+    """Spec 014, T023: pointed at a store with no database, Spack would create one."""
+    env = tmp_path / "env"
+    env.mkdir()
+    (env / "spack.yaml").write_text(
+        "spack:\n  specs: [zlib]\n  view: false\n  config:\n    install_tree:\n      root: $env/install\n"
+    )
+    preview = run_module("spack_env", {"path": str(env), "state": "installed"}, env=spack_env, check=True)
+    assert preview["failed"] is False, preview.get("msg")
+    assert preview["installed"], preview
+    assert not (env / "install").exists(), sorted(str(path) for path in (env / "install").rglob("*"))
+    assert not (env / "spack.lock").exists()

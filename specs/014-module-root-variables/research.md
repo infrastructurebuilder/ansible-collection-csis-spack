@@ -134,6 +134,17 @@ copy needs no store of its own. So the copy leaves out the store root when
 it lies inside the environment's directory, compared by real path. It then
 reads the real store, and the test's pass no longer depends on the copy.
 
+## R3c. A store with no database (found by `/speckit-converge`, 2026-11-28)
+
+Given `-c config:install_tree:root:<store>` for a store with no database,
+the copy's `find` creates `<store>/.spack-db/lock` on Spack 1.0, 1.1 and
+1.2. That store is an environment never installed with `$env/install`, or
+Spack's own `opt/spack` before any install. With a database already there,
+nothing new is written. So check mode gives the copy the real store only
+when `<store>/.spack-db/lock` exists. Otherwise it gives it an empty store
+in the preview's own temporary directory, where nothing is installed, as in
+the real one (principle II: a preview touches nothing).
+
 ## R4. A stamp written before the fix
 
 The stamp (`.spack-env/csis_spack.modules.json`) records each tree with its
