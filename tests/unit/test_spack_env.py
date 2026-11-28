@@ -540,3 +540,13 @@ def test_the_module_root_and_what_a_refresh_does_under_it_are_documented() -> No
     assert "another tool writes" in refresh + delete
     assert "as spack resolves it" in modules and "cannot resolve fails the task" in modules
     assert "also when its install tree is written with c($env)" in description
+
+
+def test_an_lmod_module_root_with_env_is_found_as_tcls_is(spack: Spack) -> None:
+    """Spec 014: Lmod's root is resolved by the same rules (research R2b)."""
+    spack.update(module_roots={"lmod": "$env/lmod"})
+    first = spack.module("spack_env", path=str(spack.env), modules=["lmod"])
+    assert (first["changed"], first["modules_refreshed"]) == (True, ["lmod"]), first
+    assert files_under(spack.env / "lmod") == ["gmake-77tetl5", "zlib-u7p436i"]
+    again_ = spack.module("spack_env", path=str(spack.env), modules=["lmod"])
+    assert again_["modules_reason"] == "not_needed"
