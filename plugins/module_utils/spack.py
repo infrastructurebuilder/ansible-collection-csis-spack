@@ -21,13 +21,6 @@ import re
 
 MINIMUM_VERSION = (1, 0)
 
-# The default module roots, as Spack's etc/spack/defaults/base/modules.yaml
-# gives them; "$spack" is Spack's own directory.
-DEFAULT_MODULE_ROOTS = {
-    "tcl": "$spack/share/spack/modules",
-    "lmod": "$spack/share/spack/lmod",
-}
-
 # Spack stamps every module file with the time it was written ("## Module
 # file created by spack (...) on 2026-11-13 11:00:30.218360"); the line
 # changes on every refresh, so it is left out when module trees are compared.
@@ -212,6 +205,20 @@ CONFIG_MERGED = "import json, spack.config; print(json.dumps({%r: spack.config.g
 CONFIG_SCOPE = (
     "import json, spack.config; print(json.dumps({%r: spack.config.CONFIG.get_config(%r, scope=%r) or {}}))"
 )
+# Each module system's root, as Spack itself resolves it inside the
+# environment: its variables ($env, ${env}, $spack, ${spack}, ~) and its
+# defaults when none is configured. Spack 1.0, 1.1 and 1.2 give the same
+# answers (spec 014, research R2 and R2b); $env is resolved only inside the
+# environment, so the line runs with -e.
+MODULE_ROOTS = (
+    "import json, spack.modules.common as c; print(json.dumps({s: c.root_path(s, 'default') for s in %r}))"
+)
+# The environment's store root (where it installs), as Spack resolves it
+# inside the environment: "$env/install" is the environment's own (spec 014,
+# research R3). Check mode gives it to the environment's copy with -c.
+STORE_ROOT = "import spack.store; print(spack.store.STORE.root)"
+# A word with a "$" that Spack left in a path: a variable it does not know.
+UNRESOLVED = re.compile(r"\$\{?\w+\}?")
 # A scope whose directory does not exist yet, as Spack 1.2 and 1.1 refuse it.
 MISSING_SCOPE = ("must refer to an existing scope", "argument --scope: invalid choice: %r")
 # A fingerprint in gpg's own listing: 40 hexadecimal digits on a line of their own.
@@ -345,12 +352,16 @@ class Spack:
             return args
         return [*args[:words], YES_TO_ALL, *args[words:]]
 
-    def run(self, args, env_path=None, log_file=None, ok=(0,)):
+    def run(self, args, env_path=None, log_file=None, ok=(0,), config=None):
         """Run Spack with ``args`` (in the environment ``env_path``); return its output.
 
-        An exit code outside ``ok`` is a failure, reported with the end of the output.
+        Each item of ``config`` is given as ``-c <item>``, Spack's command-line
+        configuration scope, above every other. An exit code outside ``ok`` is a
+        failure, reported with the end of the output.
         """
         command = [self.executable]
+        for setting in config or ():
+            command += ["-c", setting]
         if env_path is not None:
             command += ["-e", env_path]
         command += list(args)
@@ -388,9 +399,9 @@ class Spack:
             )
         return found
 
-    def installed(self, env_path):
+    def installed(self, env_path, config=None):
         """Map each installed spec of the environment to its record, from ``find --json``."""
-        out = self.run(["find", "--json"], env_path=env_path)
+        out = self.run(["find", "--json"], env_path=env_path, config=config)
         records = json.loads(out) if out.strip() else []
         return {record["hash"]: record for record in records}
 
@@ -402,18 +413,39 @@ class Spack:
         return self.config_section("modules", env_path=env_path)
 
     def module_roots(self, env_path, systems, config=None):
-        """Give the module root of each module system, as the environment configures it."""
-        if config is None:
-            config = self.modules_config(env_path)
-        roots = ((config.get("default") or {}).get("roots")) or {}
-        spack_root = self.run(["location", "-r"]).strip()
-        result = {}
+        """Give the module root of each module system, as Spack resolves it in the environment.
+
+        ``config`` is accepted for the callers that read it already; the roots
+        themselves come from Spack (spec 014).
+        """
+        del config
+        text = self.run(["python", "-c", MODULE_ROOTS % (list(systems),)], env_path=env_path)
+        lines = [line for line in text.splitlines() if line.strip()]
+        try:
+            roots = json.loads(lines[-1]) if lines else None
+        except ValueError:
+            roots = None
+        if not isinstance(roots, dict):
+            raise SpackError("could not read the module roots Spack gave: %r" % text.strip()[-200:])
         for system in systems:
-            root = roots.get(system) or DEFAULT_MODULE_ROOTS[system]
-            result[system] = os.path.expanduser(
-                root.replace("$spack", spack_root).replace("${spack}", spack_root)
-            )
-        return result
+            unknown = UNRESOLVED.search(roots[system])
+            if unknown:
+                raise SpackError(
+                    "the module root of %s is %s as Spack resolves it: %s is not a variable Spack "
+                    "knows. Nothing was regenerated." % (system, roots[system], unknown.group(0))
+                )
+        return {system: roots[system] for system in systems}
+
+    def store_root(self, env_path):
+        """Give the environment's store root, as Spack resolves it in the environment."""
+        lines = [
+            line
+            for line in self.run(["python", "-c", STORE_ROOT], env_path=env_path).splitlines()
+            if line.strip()
+        ]
+        if not lines:
+            raise SpackError("Spack gave no store root for the environment %s" % env_path)
+        return lines[-1].strip()
 
 
 # --- Configuration, as data -------------------------------------------------

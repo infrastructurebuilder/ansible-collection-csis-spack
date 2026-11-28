@@ -120,6 +120,20 @@ writes `$env` in included files too, which the module does not read. When
 the root is not `$env`'s, the value given is the one the copy would have
 had anyway.
 
+## R3b. The copy also copied the store (found while implementing, 2026-11-28)
+
+Check mode copies the whole environment directory, all but `.spack-env/` and
+`log.*`. An install tree written `$env/install` lies inside that directory,
+so the copy carried a copy of the whole store. On the real Spack, T008's
+check-mode run therefore passed before the fix: the copy's `$env/install`
+held the copied installs. On a spack-stack site that store is the whole
+build, gigabytes, copied on every preview.
+
+**Decision:** with the real store root given to the copy by `-c` (R3), the
+copy needs no store of its own. So the copy leaves out the store root when
+it lies inside the environment's directory, compared by real path. It then
+reads the real store, and the test's pass no longer depends on the copy.
+
 ## R4. A stamp written before the fix
 
 The stamp (`.spack-env/csis_spack.modules.json`) records each tree with its

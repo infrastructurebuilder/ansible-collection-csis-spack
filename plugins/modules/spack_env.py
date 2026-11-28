@@ -280,17 +280,17 @@ with open(manifest, "w") as handle:
 """
 
 
-def concretize(spack, path, fresh):
+def concretize(spack, path, fresh, config=None):
     args = ["concretize", "--force", "-q"]
     if fresh:
         args.append("--fresh")
-    spack.run(spack.answered(args, words=1), env_path=path)
+    spack.run(spack.answered(args, words=1), env_path=path, config=config)
 
 
-def not_installed(spack, path):
+def not_installed(spack, path, config=None):
     """List the concrete specs of the environment that are not installed (externals aside)."""
     concrete, _roots = lock_specs(path)
-    installed = spack.installed(path)
+    installed = spack.installed(path, config=config)
     return [
         {"spec": concrete[digest].get("name"), "hash": digest}
         for digest in sorted(set(concrete) - set(installed))
@@ -299,7 +299,8 @@ def not_installed(spack, path):
 
 
 def tree_record(root):
-    return {"root": root, "digest": module_tree_digest(root)}
+    # The real path: the same tree named through a link is the same tree (spec 014, research R2b).
+    return {"root": os.path.realpath(root), "digest": module_tree_digest(root)}
 
 
 def refresh_reason(params, path, result, config, roots):
@@ -343,17 +344,32 @@ def rewrite_paths(spack, scratch, copy, path):
 def check(module, spack, params, result):
     """Concretize a copy of the environment and say what would change."""
     path = params["path"]
+    # The copy sees what the real environment has installed, also when the store
+    # is written "$env/install" (spec 014, research R3): it is given the real
+    # store root, and a store inside the environment's directory is not copied.
+    store = spack.store_root(path)
+    real_store = os.path.realpath(store)
+    settings = ["config:install_tree:root:%s" % store]
+    skipped = shutil.ignore_patterns(".spack-env", "log.*")
+
+    def ignore(directory, names):
+        left_out = set(skipped(directory, names))
+        left_out.update(
+            name for name in names if os.path.realpath(os.path.join(directory, name)) == real_store
+        )
+        return left_out
+
     scratch = tempfile.mkdtemp(prefix="spack-env-check-")
     try:
         copy = os.path.join(scratch, "env")
-        shutil.copytree(path, copy, ignore=shutil.ignore_patterns(".spack-env", "log.*"))
+        shutil.copytree(path, copy, ignore=ignore)
         rewrite_paths(spack, scratch, copy, path)
-        concretize(spack, copy, params["fresh"])
+        concretize(spack, copy, params["fresh"], config=settings)
         result["concretized"] = file_digest(os.path.join(copy, "spack.lock")) != file_digest(
             os.path.join(path, "spack.lock")
         )
         if params["state"] == "installed":
-            result["installed"] = not_installed(spack, copy)
+            result["installed"] = not_installed(spack, copy, config=settings)
         _concrete, result["roots"] = lock_specs(copy)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

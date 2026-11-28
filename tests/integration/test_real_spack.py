@@ -407,3 +407,39 @@ def test_a_preview_reads_relative_includes_where_they_are(
     )
     assert refused["failed"] is True
     assert "Required path" in refused["msg"]
+
+
+def test_an_env_root_is_regenerated_once_then_left_alone(
+    tmp_path: Path, spack_env: dict[str, str], spack_version: str
+) -> None:
+    """Spec 014: a module root and an install tree written with $env, as spack-stack writes them."""
+    env = tmp_path / "site" / "env"
+    env.mkdir(parents=True)
+    (env / "spack.yaml").write_text(
+        "spack:\n  specs: [zlib]\n  view: false\n"
+        "  config:\n    install_tree:\n      root: $env/install\n"
+        "  modules:\n    default:\n      enable: [tcl]\n      roots:\n        tcl: $env/modules\n"
+    )
+    args = {"path": str(env), "state": "installed", "install_args": ["--fake"], "modules": ["tcl"]}
+    first = run_module("spack_env", args, env=spack_env)
+    assert first["failed"] is False, first.get("msg")
+    assert (first["changed"], first["modules_refreshed"]) == (True, ["tcl"]), first
+    files = sorted(path for path in (env / "modules").rglob("*") if path.is_file())
+    assert files, "no module files under the environment's own modules directory"
+    times = {path: path.stat().st_mtime_ns for path in files}
+
+    second = run_module("spack_env", args, env=spack_env)
+    assert (second["failed"], second["changed"], second["modules_reason"]) == (False, False, "not_needed"), (
+        second
+    )
+    assert {path: path.stat().st_mtime_ns for path in files} == times
+
+    preview = run_module("spack_env", args, env=spack_env, check=True)
+    assert (preview["failed"], preview["changed"], preview["installed"]) == (False, False, []), preview
+
+    link = tmp_path / "link"
+    link.symlink_to(env)
+    linked = run_module("spack_env", args | {"path": str(link)}, env=spack_env)
+    assert (linked["failed"], linked["changed"], linked["modules_reason"]) == (False, False, "not_needed"), (
+        linked
+    )

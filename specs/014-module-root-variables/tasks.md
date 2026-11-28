@@ -32,7 +32,7 @@ merged the operator is asked whether to release it as a patch (principle V).
 
 ## Phase 1: Setup
 
-- [ ] T001 On `feature/module-root-variables`, run `just test` at the repository root and see it pass, so that later failures are the new tests'
+- [X] T001 On `feature/module-root-variables`, run `just test` at the repository root and see it pass, so that later failures are the new tests'
 
 ---
 
@@ -70,33 +70,33 @@ no change, and unchanged file times.
 
 ### Tests for User Story 1 (written first; they must fail)
 
-- [ ] T006 [P] [US1] In `tests/unit/test_spack_env.py`, tests whose names contain `env_root`, each run twice:
+- [X] T006 [P] [US1] In `tests/unit/test_spack_env.py`, tests whose names contain `env_root`, each run twice:
   - **`$env/modules`:** with `module_roots={"tcl": "$env/modules"}`, the first run has `modules_refreshed == ["tcl"]`, `changed` true, and files under `<env>/modules`. The second, with nothing changed, has `modules_reason == "not_needed"`, `changed` false, and no `module tcl refresh` call.
   - **`${env}/modules`:** the same.
   - **Ten runs:** after the first, ten more runs with nothing changed each give `not_needed` and no change (SC-001's "10 runs out of 10").
   - **The module asks Spack:** the module's calls include one `python -c` whose code names `root_path`, and no `location -r`.
-- [ ] T007 [P] [US1] In `tests/unit/test_spack_env.py`, tests whose names contain `module_root`:
+- [X] T007 [P] [US1] In `tests/unit/test_spack_env.py`, tests whose names contain `module_root`:
   - roots of `$spack/share/spack/modules`, `~/modules` (with `HOME` set to a directory under `tmp_path`) and an absolute path are each found where the stand-in writes, and reported;
   - no root configured gives Spack's default, `<root>/share/spack/modules` for Tcl.
 
   The existing tests `test_a_missing_module_root_regenerates` and `test_a_configured_module_root_is_the_one_watched` still pass.
-- [ ] T008 [P] [US1] In `tests/integration/test_real_spack.py`, a test whose name contains `env_root`, per version (the `spack_version` and `spack_env` fixtures).
+- [X] T008 [P] [US1] In `tests/integration/test_real_spack.py`, a test whose name contains `env_root`, per version (the `spack_version` and `spack_env` fixtures).
   - **The environment:** under `tmp_path`, a `spack.yaml` with `specs: [zlib]`, `view: false`, `config:install_tree:root: $env/install`, and `modules:default:enable: [tcl]`, `roots:tcl: $env/modules`.
   - **First real run** (`state: installed`, `install_args: [--fake]`, `modules: [tcl]`): `modules_refreshed == ["tcl"]`, a change, and files under `<env>/modules`.
   - **Second run:** `modules_reason == "not_needed"`, `changed` false, and each file's modification time as after the first run.
   - **Third run, in check mode:** `installed == []` and `changed` false (FR-007, checked here and implemented in US2's T014).
   - **Fourth run, by a link:** the same environment given by a symbolic link to its directory gives `not_needed` and no change (the spec's edge case; research R2b).
-- [ ] T009 [US1] Run `just unit -k "env_root or module_root"` and `/usr/local/bin/timeout 1800 just integration -k env_root`, and see them fail for the right reason: `modules_reason: missing_root` on every run, `modules_refreshed: []`, and the module's own `location -r`
+- [X] T009 [US1] Run `just unit -k "env_root or module_root"` and `/usr/local/bin/timeout 1800 just integration -k env_root`, and see them fail for the right reason: `modules_reason: missing_root` on every run, `modules_refreshed: []`, and the module's own `location -r`. (2026-11-28: the unit tests for `$env` and `${env}` failed so. The four for `$spack`, `~`, an absolute root and the default passed already, as they should. The integration test failed on all three versions with `modules_refreshed: []`.)
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] In `plugins/module_utils/spack.py`, rewrite `Spack.module_roots(env_path, systems, config=None)` as the plan's Design says.
+- [X] T010 [US1] In `plugins/module_utils/spack.py`, rewrite `Spack.module_roots(env_path, systems, config=None)` as the plan's Design says.
   - **The question:** run `spack -e <env_path> python -c "<one line>"` through `self.run`. The line imports `json` and `spack.modules.common`, and prints `json.dumps({s: spack.modules.common.root_path(s, 'default') for s in <the systems, as a literal list>})`. Build it as a module-level format string beside `CONFIG_MERGED`, with its own comment citing research R2.
   - **The answer:** read the JSON from the last line of the output, as `CONFIG_MERGED`'s answer is read.
   - **Removed:** `DEFAULT_MODULE_ROOTS` and the `location -r` call. Keep the `config` argument, which callers pass for `refresh_reason`.
 
   Run T006's and T007's tests: they pass.
-- [ ] T011 [US1] Run `/usr/local/bin/timeout 1800 just integration -k env_root`. The first two runs of T008 pass on the three versions; the third waits for T014. Run `just unit tests/unit/test_spack_env.py`: every earlier test passes. Commit
+- [X] T011 [US1] Run `/usr/local/bin/timeout 1800 just integration -k env_root`. The first two runs of T008 pass on the three versions; the third waits for T014. Run `just unit tests/unit/test_spack_env.py`: every earlier test passes. Commit
 
 **Checkpoint**: User Story 1 works on the real Spack for a real run.
 
@@ -115,22 +115,23 @@ SC-002).
 
 ### Tests for User Story 2 (written first; they must fail)
 
-- [ ] T012 [P] [US2] In `tests/unit/test_spack_env.py`, tests whose names contain `module_root`, each failing before T013 or T014:
+- [X] T012 [P] [US2] In `tests/unit/test_spack_env.py`, tests whose names contain `module_root`, each failing before T013 or T014:
   - **An unknown variable:** `module_roots={"tcl": "$nosuchvar/modules"}` fails, with a message naming `tcl`, the root as resolved and `$nosuchvar`, and no `module tcl refresh` call (FR-002).
   - **A stamp from before the fix:** write `.spack-env/csis_spack.modules.json` with the tree recorded at the literal `$env/modules`, then run. The run regenerates once, with `modules_reason == "files_changed"` and `modules_refreshed == ["tcl"]`, and the next run gives `not_needed` (the spec's edge case; research R4).
   - **Every regeneration reported:** in each test above that regenerates, `modules_refreshed` names the system (SC-002).
   - **By a link:** the environment, run once by its path, then by a symbolic link to it, gives `not_needed` the second time.
-- [ ] T013 [P] [US2] In `tests/unit/test_spack_env.py`, tests whose names contain `env_root` for check mode:
+- [X] T013 [P] [US2] In `tests/unit/test_spack_env.py`, tests whose names contain `env_root` for check mode:
   - with `store_root` `$env/install` and the environment installed, a preview with `state: installed` gives `installed == []` and `changed` false;
   - the stand-in's `command_line_config` holds `config:install_tree:root:<env>/install` for the copy's `concretize` and `find`;
   - a preview of an environment with nothing installed still lists every spec.
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Make the changes, then run T012–T013's tests (they pass) and `/usr/local/bin/timeout 1800 just integration -k env_root` (T008 passes in full on the three versions). Commit.
+- [X] T014 [US2] Make the changes, then run T012–T013's tests (they pass) and `/usr/local/bin/timeout 1800 just integration -k env_root` (T008 passes in full on the three versions). Commit.
   - **`plugins/module_utils/spack.py`, an unresolved root:** in `module_roots`, a root still holding a `$` raises `SpackError`: "the module root of <system> is <root> as Spack resolves it: <the word with $> is not a variable Spack knows. Nothing was regenerated."
   - **`plugins/modules/spack_env.py`, the stamp:** `tree_record` and `refresh_reason` record and compare each tree's root as `os.path.realpath(root)`, so the same tree named through a link is the same tree (research R2b).
   - **`plugins/module_utils/spack.py`, the runner:** `Spack.run` and `Spack.installed` gain an optional `config` list. Each item is given as `-c <item>` before `-e`.
+  - **Found while implementing (research R3b):** the copy also left out a store inside the environment's directory, which it had been copying whole. `test_check_mode_does_not_copy_a_store_inside_the_environment` holds it, and was seen to fail with the comparison broken.
   - **`plugins/modules/spack_env.py`, `check()`:** before `concretize`, ask the real environment for its store root (`spack -e <path> python -c` with a module-level line printing `spack.store.STORE.root`, citing research R3). Then give `config=["config:install_tree:root:<root>"]` to the copy's `concretize` and to `not_installed`'s `installed` call. Module roots are still resolved on the real environment.
 
 **Checkpoint**: User Stories 1 and 2 work: found, reported, failing loudly, and previewed truly.

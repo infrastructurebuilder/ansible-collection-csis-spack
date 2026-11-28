@@ -30,6 +30,7 @@ State keys:
                    commands that differ behave as in those versions (fake_spack_setup.py)
   (and those of fake_spack_setup.py, for configuration, mirrors, keys and detection)
   concretized_manifest  the text of the environment's spack.yaml at its last ``concretize``
+  concretized_entries   the names in the environment's directory at its last ``concretize``
   calls            every argument list the fake was run with
 """
 
@@ -206,6 +207,7 @@ def main(argv: list[str]) -> int:
         fail(state, "concretize")
         # What the environment held when it was concretized, for the tests to read.
         state["concretized_manifest"] = (Path(env) / "spack.yaml").read_text()
+        state["concretized_entries"] = sorted(item.name for item in Path(env).iterdir())
         save(path, state)
         (Path(env) / "spack.lock").write_text(json.dumps(state["lock"], indent=1, sort_keys=True))
     elif argv[:2] == ["find", "--json"] and env:
