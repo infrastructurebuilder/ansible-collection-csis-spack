@@ -199,3 +199,16 @@ T008       tests/integration/test_real_spack.py
 - **MVP**: Phases 1–3. The root found as Spack finds it; a repeat run quiet.
 - **Then** Phase 4 (never hidden, failing loudly, check mode) and Phase 5 (the documentation).
 - **Done** when T020 passes and T022 is committed. Merging into `develop` waits for the operator's word, then `/speckit-converge`. After that, the operator is asked whether to release it as 0.0.5.
+
+---
+
+## Phase 7: Convergence
+
+- [ ] T023 CRITICAL: make check mode write nothing into a store that has no database yet, per Constitution II (contradicts).
+  - **The problem:** `/speckit-converge` tried it on 2026-11-28. On Spack 1.0, 1.1 and 1.2, the copy's `find` with `-c config:install_tree:root:<store>` creates `<store>/.spack-db/lock` when the store has no database: an environment never installed with `$env/install`, or Spack's own `opt/spack` before any install. When the database exists, nothing new is written.
+  - **The fix:** in `plugins/modules/spack_env.py`'s `check()`, give the copy the real store root only when `<store>/.spack-db/lock` exists. Otherwise give it `<the preview's temporary directory>/store`, an empty store in which nothing is installed, as in the real one. Record the finding in research R3, and say it in the check-mode note.
+  - **Tests, written first:**
+    - in `tests/unit/test_spack_env.py`, with `store_root` `$env/install` and no `<env>/install/.spack-db/lock`, a preview's `command_line_config` names a store outside the environment's directory, and every spec is listed as to be installed;
+    - in `tests/integration/test_real_spack.py`, per version, a preview of a never-installed environment with `install_tree: $env/install` leaves no `<env>/install` behind.
+
+  Run `just test`, then `just full-test`.
