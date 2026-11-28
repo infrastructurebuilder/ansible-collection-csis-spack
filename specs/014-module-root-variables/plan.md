@@ -83,7 +83,9 @@ in every run that has `modules`; check mode adds one `spack python` run
 No violations, so Complexity Tracking is not needed. Re-checked after the
 design, and unchanged.
 
-## Decisions to confirm
+## Decisions to confirm (confirmed 2026-11-28)
+
+The operator answered "yes" to both, as proposed, on 2026-11-28.
 
 1. **Ask Spack for the roots** (R2; FR-001 leaves this to the plan). The
    module runs one `spack -e <path> python -c` that prints each module
