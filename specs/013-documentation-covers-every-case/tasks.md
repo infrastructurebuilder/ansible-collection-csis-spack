@@ -77,20 +77,23 @@ case.
   - The helpers parse each module's `DOCUMENTATION` and `RETURN` (the `r"""` blocks, as `tests/unit/test_metadata.py` reads them) with PyYAML.
   - They parse its source with `ast`.
   - They `normalize(text)`: lowercase, Ansible's markup `C(…)`, `I(…)`, `O(…)` and `V(…)` reduced to its content, every character other than a letter, a digit or a space dropped, and runs of spaces made one.
-- [ ] T004 [US1] In `tests/unit/test_documentation.py`, a test whose name contains `options`, parametrized over `plugins/modules/*.py`. The keywords of the `argument_spec=dict(...)` call (found with `ast`) equal the keys of `DOCUMENTATION`'s `options`. The failure message names the option and the module
+- [ ] T004 [US1] In `tests/unit/test_documentation.py`, a test whose name contains `options`, parametrized over `plugins/modules/*.py`. The keywords of the `argument_spec=dict(...)` call (found with `ast`) equal the keys of `DOCUMENTATION`'s `options`. The failure message names the option and the module. A second test, its name containing `filter_options`, holds that each filter documented in `plugins/filter/*.yml` (`setup_label`, `setup_executable`) documents every argument the filter's function in `plugins/filter/setup_problems.py` takes after its input, and no other
 - [ ] T005 [US1] In the same file, a test whose name contains `returns`, parametrized over the modules.
   - **The keys a module sets:** the keys of its `result` literal (`result = dict(...)` or `{...}`), each `result["<key>"] =`, and each keyword of `module.exit_json(...)` other than `**result`.
   - **Not counted:** `changed`, `failed`, `msg` and `diff`.
   - **It fails** for a key the module sets that `RETURN` lacks, and for a `RETURN` key the module never sets (the spec's third edge case).
 - [ ] T006 [US1] In the same file, a test whose name contains `step_kinds`. It fails unless three sets are the same: the keys of `KINDS` in `plugins/filter/setup_problems.py` (imported, as `tests/unit/test_setup_filter.py` does), the stems of `roles/setup/tasks/kinds/*.yml`, and the kinds in the first column of `roles/setup/README.md`'s table of kinds (rows starting `` | `<kind>` | ``)
-- [ ] T007 [US1] In the same file, a test whose name contains `role_variables`: every top-level key of `roles/setup/defaults/main.yml`, and `spack_setup_spack` (its old name, which the defaults read), appears in backticks in `roles/setup/README.md`'s section "## Variables"
+- [ ] T007 [US1] In the same file, a test whose name contains `role_variables`. It checks both directions (the spec's third edge case):
+  - every top-level key of `roles/setup/defaults/main.yml`, `spack_setup_spack` (its old name, which the defaults read) and `spack_setup_results` (what the role records, spec US1 scenario 2) appears in backticks in `roles/setup/README.md`;
+  - every backticked `spack_setup_*` name in that README's "## Variables" section is one of those.
 - [ ] T008 [US1] In the same file, a test whose name contains `failures`, parametrized over each failure found in the code.
   - **What counts as a failure:**
     - in `plugins/modules/*.py`, the `msg` of each `fail_json` call and the first argument of each `raise CheckoutError(...)`;
     - in `plugins/module_utils/spack.py`, the first argument of each `raise SpackError(...)`;
     - in `plugins/filter/setup_problems.py`, each string the problem list is given;
     - in `roles/setup/tasks/**/*.yml`, the `msg` of each `ansible.builtin.fail`.
-  - **Its words:** the first run of at least three constant words, read from a string `Constant`, the left side of a `%` `BinOp`, or the `Constant` parts of a `JoinedStr`. That run is the one before the first placeholder, or after it when the message begins with one.
+  - **Its words:** the longest run of constant words between placeholders, read from a string `Constant`, the left side of a `%` `BinOp`, or the `Constant` parts of a `JoinedStr`. In the role's YAML, the placeholders are `{{ … }}`. Ties go to the earlier run.
+  - **A run shorter than three words** (for example `"git %s failed: %s"`): the test fails unless `inventory.md`'s failures table lists the message with "held by review". The review list (T028) then holds that it is described.
   - **Not counted:** a message that is only `str(error)`, which passes Spack's message on; T020 documents those once per module.
   - **What it checks:** `normalize(words)` is in `normalize(<the document a site reads first>)` (the Format note above).
   - **Its failure message** names the file, the line and the words.
@@ -119,7 +122,7 @@ case.
 - [ ] T019 [P] [US1] The same for `plugins/modules/spack_mirror.py`
 - [ ] T020 [US1] In `roles/setup/README.md`, "What it does with the list": each refusal of `plugins/filter/setup_problems.py` in its own words, with what to do, and each `ansible.builtin.fail` of the role's tasks. In every module that runs Spack, check that T011–T019 left a note saying Spack's message is passed on
 - [ ] T021 [US1] (after T010, the same file) In `README.md`, "Building an environment": add a missing module root to the reasons `spack_env` regenerates module files (research R6, gap 5), in the words of `refresh_modules`' own documentation
-- [ ] T022 [US1] Run `just unit tests/unit/test_documentation.py`: every test passes. In `inventory.md`, set each row closed by T010–T021 to **documented**, naming the section. Commit, with `tests/unit/test_documentation.py`
+- [ ] T022 [US1] Close every row of `inventory.md`'s tables 1–7 that is still **gap** after T010–T021, in the document a site reads first: check mode and repeat runs (table 6) and version differences (table 7) included. Then run `just unit tests/unit/test_documentation.py`: every test passes. In `inventory.md`, set each row closed by T010–T021 to **documented**, naming the section. Commit, with `tests/unit/test_documentation.py`
 
 **Checkpoint**: User Story 1 works: every case of tables 1–7 is documented, and held by a test or the review list.
 

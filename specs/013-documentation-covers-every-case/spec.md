@@ -34,9 +34,10 @@ documentation covers all the cases of this project."
 ### Session 2026-11-28
 
 - Recorded on the operator's yes to the plan, 2026-11-28: a failure counts
-  as documented when the constant words of its message (before its first
-  placeholder, at least three) are in the documentation a site reads first
-  for it, found by a test with Python's `ast`; and no unit test runs
+  as documented when the longest run of constant words of its message (at
+  least three) is in the documentation a site reads first for it, found by a
+  test with Python's `ast`; a message with no such run is listed in the
+  inventory and held by the review list; and no unit test runs
   `ansible-doc`, which galaxy-importer runs on every plugin in
   `just full-test`.
 
