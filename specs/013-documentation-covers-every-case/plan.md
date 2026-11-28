@@ -100,7 +100,9 @@ Spack is run except by the new example's test against the stand-in
 No violations, so Complexity Tracking is not needed. Re-checked after the
 design, and unchanged.
 
-## Decisions to confirm
+## Decisions to confirm (confirmed 2026-11-28)
+
+The operator answered "yes" to both, as proposed, on 2026-11-28.
 
 1. **How a failure counts as documented** (R2). A test finds every failure
    message in the code with Python's `ast`: the modules' `fail_json` and

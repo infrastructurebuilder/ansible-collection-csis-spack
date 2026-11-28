@@ -31,6 +31,15 @@ documentation covers all the cases of this project."
   the filter can raise is described in the documentation; and a review list
   in this spec for the prose that tests cannot judge.
 
+### Session 2026-11-28
+
+- Recorded on the operator's yes to the plan, 2026-11-28: a failure counts
+  as documented when the constant words of its message (before its first
+  placeholder, at least three) are in the documentation a site reads first
+  for it, found by a test with Python's `ast`; and no unit test runs
+  `ansible-doc`, which galaxy-importer runs on every plugin in
+  `just full-test`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A site finds every case it can meet in the documentation (Priority: P1)
