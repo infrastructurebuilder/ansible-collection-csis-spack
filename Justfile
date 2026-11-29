@@ -55,7 +55,7 @@ install-check: build
     uv run ansible-galaxy collection install --force -p .tmp/installed {{ tarball }}
     test -f .tmp/installed/ansible_collections/infrastructurebuilder/csis_spack/MANIFEST.json
 
-# Everything in test, then the modules and the setup role against the real Spack v1.2.0 (cloned into .tmp/ once), then ansible-test sanity and Galaxy's own import checks (both need the network the first time).
+# Everything in test, then the modules and the setup role against the real Spack 1.0.0, 1.1.0 and 1.2.0 (cloned into .tmp/ once; in parallel by version, see integration), then ansible-test sanity and Galaxy's own import checks (both need the network the first time). About 40 minutes.
 full-test: test import-check
     just --justfile {{ justfile() }} integration
     rm -rf .tmp/ansible_collections
@@ -67,9 +67,10 @@ full-test: test import-check
     cd {{ sanity_tree }} && uv run --project {{ justfile_directory() }} ansible-test sanity --venv --python 3.12
 
 # Only the modules and the setup role against the real Spack 1.0.0, 1.1.0 and 1.2.0 (cloned into .tmp/ once), without the rest of full-test: for seeing a new integration test fail before the change it tests. Not a substitute for test or full-test. Arguments go to pytest, to run some of them: just integration -k checkout (full-test passes none).
+# In parallel, one worker per Spack version (spec 015): each version's tests run in order on one worker, the three that take no version with the pin's, since they share its Spack's configuration and caches; the groups come from tests/integration/conftest.py. About 27 minutes, against 72 one at a time. -n 3 is the number of Spack versions, SPACK_VERSIONS in tests/integration/real_spack.py: change it with them. Each test has 20 minutes (pytest-timeout); one that passes them fails by name, and the rest go on. To run them one at a time, as when diagnosing: just integration -n 0.
 [positional-arguments]
 integration *args: tree
-    uv run pytest -q -m integration tests/integration "$@"
+    uv run pytest -q -m integration tests/integration -n 3 --dist loadscope --timeout 1200 "$@"
 
 # Build the tarball and run galaxy-importer on it, the checks Galaxy runs when a version is uploaded (ansible-doc and ansible-lint).
 import-check: build
