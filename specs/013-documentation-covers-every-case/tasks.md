@@ -44,7 +44,7 @@ word; this spec cuts no release.
 **Purpose**: every case of the collection, listed from the code, with where
 it is documented and what holds it. Both stories work from it.
 
-- [ ] T002 Write `specs/013-documentation-covers-every-case/inventory.md`, in the form of [data-model.md](data-model.md), "The inventory".
+- [X] T002 Write `specs/013-documentation-covers-every-case/inventory.md`, in the form of [data-model.md](data-model.md), "The inventory".
   - **Columns:** Case | Kind | Where documented | Held by | State.
   - **Tables 1–4:** options, return values, role variables, step kinds. Build them from the code: each module's `argument_spec` and `RETURN`, `roles/setup/defaults/main.yml`, and the filter's `KINDS` in `plugins/filter/setup_problems.py`, plus the filters `setup_label` and `setup_executable` (`plugins/filter/*.yml`).
   - **Table 5, failures:** every `fail_json`, `raise SpackError`, `raise CheckoutError` and filter problem, by file and line, and the role's `ansible.builtin.fail` tasks. A failure that passes Spack's or git's message on (`msg=str(error)`, "git %s failed") is one row per module, "passes the message on".
@@ -73,20 +73,20 @@ case.
 
 ### Tests for User Story 1 (written first)
 
-- [ ] T003 [US1] Create `tests/unit/test_documentation.py`: a module docstring saying it holds spec 013's FR-003, and helpers.
+- [X] T003 [US1] Create `tests/unit/test_documentation.py`: a module docstring saying it holds spec 013's FR-003, and helpers.
   - The helpers parse each module's `DOCUMENTATION` and `RETURN` (the `r"""` blocks, as `tests/unit/test_metadata.py` reads them) with PyYAML.
   - They parse its source with `ast`.
   - They `normalize(text)`: lowercase, Ansible's markup `C(…)`, `I(…)`, `O(…)` and `V(…)` reduced to its content, every character other than a letter, a digit or a space dropped, and runs of spaces made one.
-- [ ] T004 [US1] In `tests/unit/test_documentation.py`, a test whose name contains `options`, parametrized over `plugins/modules/*.py`. The keywords of the `argument_spec=dict(...)` call (found with `ast`) equal the keys of `DOCUMENTATION`'s `options`. The failure message names the option and the module. A second test, its name containing `filter_options`, holds that each filter documented in `plugins/filter/*.yml` (`setup_label`, `setup_executable`) documents every argument the filter's function in `plugins/filter/setup_problems.py` takes after its input, and no other
-- [ ] T005 [US1] In the same file, a test whose name contains `returns`, parametrized over the modules.
+- [X] T004 [US1] In `tests/unit/test_documentation.py`, a test whose name contains `options`, parametrized over `plugins/modules/*.py`. The keywords of the `argument_spec=dict(...)` call (found with `ast`) equal the keys of `DOCUMENTATION`'s `options`. The failure message names the option and the module. A second test, its name containing `filter_options`, holds that each filter documented in `plugins/filter/*.yml` (`setup_label`, `setup_executable`) documents every argument the filter's function in `plugins/filter/setup_problems.py` takes after its input, and no other
+- [X] T005 [US1] In the same file, a test whose name contains `returns`, parametrized over the modules.
   - **The keys a module sets:** the keys of its `result` literal (`result = dict(...)` or `{...}`), each `result["<key>"] =`, and each keyword of `module.exit_json(...)` other than `**result`.
   - **Not counted:** `changed`, `failed`, `msg` and `diff`.
   - **It fails** for a key the module sets that `RETURN` lacks, and for a `RETURN` key the module never sets (the spec's third edge case).
-- [ ] T006 [US1] In the same file, a test whose name contains `step_kinds`. It fails unless three sets are the same: the keys of `KINDS` in `plugins/filter/setup_problems.py` (imported, as `tests/unit/test_setup_filter.py` does), the stems of `roles/setup/tasks/kinds/*.yml`, and the kinds in the first column of `roles/setup/README.md`'s table of kinds (rows starting `` | `<kind>` | ``)
-- [ ] T007 [US1] In the same file, a test whose name contains `role_variables`. It checks both directions (the spec's third edge case):
+- [X] T006 [US1] In the same file, a test whose name contains `step_kinds`. It fails unless three sets are the same: the keys of `KINDS` in `plugins/filter/setup_problems.py` (imported, as `tests/unit/test_setup_filter.py` does), the stems of `roles/setup/tasks/kinds/*.yml`, and the kinds in the first column of `roles/setup/README.md`'s table of kinds (rows starting `` | `<kind>` | ``)
+- [X] T007 [US1] In the same file, a test whose name contains `role_variables`. It checks both directions (the spec's third edge case):
   - every top-level key of `roles/setup/defaults/main.yml`, `spack_setup_spack` (its old name, which the defaults read) and `spack_setup_results` (what the role records, spec US1 scenario 2) appears in backticks in `roles/setup/README.md`;
   - every backticked `spack_setup_*` name in that README's "## Variables" section is one of those.
-- [ ] T008 [US1] In the same file, a test whose name contains `failures`, parametrized over each failure found in the code.
+- [X] T008 [US1] In the same file, a test whose name contains `failures`, parametrized over each failure found in the code.
   - **What counts as a failure:**
     - in `plugins/modules/*.py`, the `msg` of each `fail_json` call and the first argument of each `raise CheckoutError(...)`;
     - in `plugins/module_utils/spack.py`, the first argument of each `raise SpackError(...)`;
@@ -97,10 +97,11 @@ case.
   - **Not counted:** a message that is only `str(error)`, which passes Spack's message on; T020 documents those once per module.
   - **What it checks:** `normalize(words)` is in `normalize(<the document a site reads first>)` (the Format note above).
   - **Its failure message** names the file, the line and the words.
-- [ ] T009 [US1] Run `just unit tests/unit/test_documentation.py`.
+- [X] T009 [US1] Run `just unit tests/unit/test_documentation.py`.
   - The options, returns, step-kinds and role-variables tests pass (research R1). Seen to fail on each of quickstart's first two trial cases, then undone, and `git diff` is empty for the trial files.
   - The failures test fails, listing the undocumented failures. Record their number against this task, and mark each one a **gap** in `inventory.md`.
   - Do not commit the test file until T022.
+  - (2026-11-28. The options, filter-options, returns, step-kinds and role-variables tests passed, 23 in all. The first two trial cases each failed, naming the option and the words, and were undone, with `git diff` empty for `plugins/modules/spack_command.py`. The failures test failed for **53** messages, each marked **gap** in `inventory.md`. Three messages with no three-word run are held by review there: `git … failed:`, `--version failed:` and `: … is required`. The inventory is built by a generator kept outside the repository, from the same helpers as the test, so the two cannot disagree. T002 was written after T003's helpers for that reason.)
 
 ### Implementation for User Story 1
 
