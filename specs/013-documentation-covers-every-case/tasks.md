@@ -211,3 +211,14 @@ T010, T021 README.md (one after the other)
 - **MVP**: Phases 1–3. The inventory, and the interface and failures documented and held by tests.
 - **Then** Phase 4: the examples.
 - **Done** when T033 passes and T035 is committed. Merging into `develop` waits for the operator's word, then `/speckit-converge`.
+
+---
+
+## Phase 6: Convergence
+
+- [ ] T036 In `tests/unit/test_documentation.py`, find a failure message held in a variable, per FR-003(c) and SC-002 (partial).
+  - **The gap:** `plugins/module_utils/spack.py:386` raises `SpackError(message)`, where `message` is Spack's "… failed (exit …):" or, in its place, Spack 1.1's "has no configuration scope … until its directory exists". The test skips both, as if passed on.
+  - **The fix:** resolve a `Name` to the string expressions assigned to it in the same function, each counted as a failure of its own. Then quote the scope message's words in `README.md`'s "When a task fails".
+  - **The role:** have `role_failures` walk the tasks inside `block`, `rescue` and `always` too.
+  - **Check:** run `just unit tests/unit/test_documentation.py`, and see it fail before the README quotes the words and pass after.
+- [ ] T037 In `tests/unit/test_documentation.py`, a test that each message quoted after `fails with "` in a module's `DOCUMENTATION` holds the words of one of that module's own failures (or the shared runner's), so documentation of a failure the code no longer has fails the tests, per the spec's edge case "Documentation that describes a case the code no longer has" (partial). Seen to fail on a trial note naming a message no module raises, then undone
