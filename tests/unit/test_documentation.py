@@ -329,17 +329,31 @@ def test_the_failures_are_found() -> None:
 QUOTED = re.compile(r'fails with "([^"]+)"')
 
 
-@pytest.mark.parametrize("path", [*MODULES, ROOT / "README.md"], ids=lambda path: path.stem)
+@pytest.mark.parametrize(
+    "path", [*MODULES, ROOT / "README.md", ROLE / "README.md"], ids=lambda path: str(path.relative_to(ROOT))
+)
 def test_every_failure_the_documentation_quotes_is_one_the_code_has(path: Path) -> None:
     """Spec 013, T037: documentation of a failure the code no longer raises fails the tests too."""
+    runner = [failure for failure in FAILURES if failure.path.name == "spack.py"]
     if path.suffix == ".py":
         text = " ".join(yaml.safe_load(block(path.read_text(), "DOCUMENTATION")).get("notes") or [])
         own = [failure for failure in FAILURES if failure.path == path]
+        quoted = QUOTED.findall(" ".join(text.split()))
+    elif path == ROLE / "README.md":
+        # The refusals of a list, one per item of "What it does with the list" (spec 013, T038).
+        section = path.read_text().split("## What it does with the list", 1)[1].split("\n## ", 1)[0]
+        own = [
+            failure
+            for failure in FAILURES
+            if failure.path.name == "setup_problems.py" or failure.path.suffix == ".yml"
+        ]
+        runner = []
+        quoted = re.findall(r'^\s*- "([^"]+)"', section, re.M)
+        assert len(quoted) >= 10, quoted
     else:
         text = path.read_text()
         own = []
-    runner = [failure for failure in FAILURES if failure.path.name == "spack.py"]
-    quoted = QUOTED.findall(" ".join(text.split()))
+        quoted = QUOTED.findall(" ".join(text.split()))
     unknown = [
         quote
         for quote in quoted
