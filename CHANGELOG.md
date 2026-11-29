@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.0.5 (2026-11-29)
 
 [specs/006-known-limits](specs/006-known-limits/spec.md),
 [specs/012-remove-attic](specs/012-remove-attic/spec.md),
-[specs/013-documentation-covers-every-case](specs/013-documentation-covers-every-case/spec.md)
-and [specs/014-module-root-variables](specs/014-module-root-variables/spec.md).
-Nothing a playbook passes changes.
+[specs/013-documentation-covers-every-case](specs/013-documentation-covers-every-case/spec.md),
+[specs/014-module-root-variables](specs/014-module-root-variables/spec.md)
+and [specs/015-parallel-integration-tests](specs/015-parallel-integration-tests/spec.md).
+Nothing a playbook passes changes. A site with a module root written with
+`$env` (spack-stack's) should take this release: in 0.0.1 to 0.0.4 its
+module files were regenerated, and what else it kept under the root lost,
+on every run.
 
 ### Fixed
 
@@ -76,6 +80,14 @@ Nothing a playbook passes changes.
   nothing. An index changed by other means is not put right by such a run;
   run `spack buildcache update-index` for that, in a `command` step. Tried
   against Spack 1.0.0, 1.1.0 and 1.2.0, and held by a test against each.
+
+### For working on the collection
+
+- The integration tests run in three groups at once, one per Spack
+  version, each in order on a worker of its own; `just full-test` takes
+  about 40 minutes instead of 70. `just integration -n 0` runs them one at
+  a time. Each integration test has 20 minutes, through `pytest-timeout`,
+  a new development tool.
 
 ## 0.0.4 (2026-11-27)
 
