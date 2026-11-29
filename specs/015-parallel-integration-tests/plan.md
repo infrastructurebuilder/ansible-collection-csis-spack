@@ -15,13 +15,13 @@ full-test`'s 70 minutes. Research ([research.md](research.md)) found:
 - **The three tests that take no version use the pin's environment, so
   they belong with `[v1.2.0]` (R3).**
 - **The tool is there already (R2).** pytest-xdist, which runs the unit
-  tests, can send each group to a worker of its own (`--dist loadgroup`).
+  tests, can send each group to a worker of its own (a scheduler of its own through its `pytest_xdist_make_scheduler` hook; research R2b).
 
 The work:
 
 1. A new `tests/integration/conftest.py` tags each test with its group, and
    makes the three clones before the workers start (R4).
-2. `just integration` runs three workers, `--dist loadgroup`, with a
+2. `just integration` runs three workers, `--dist loadscope`, with a
    20-minute limit per test through `pytest-timeout` (R5), a new
    development dependency.
 3. `-n 0` runs them one at a time, as before.
@@ -155,7 +155,7 @@ specs/015-parallel-integration-tests/
 
 ```text
 tests/integration/conftest.py   # new: the groups, the clones first
-Justfile                        # integration: -n 3 --dist loadgroup --timeout 1200
+Justfile                        # integration: -n 3 --dist loadscope --timeout 1200
 pyproject.toml, uv.lock         # pytest-timeout
 README.md                       # Working on it
 ```
