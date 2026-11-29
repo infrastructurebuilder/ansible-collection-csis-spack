@@ -132,6 +132,14 @@ root (`modules:default:roots` in its `spack.yaml`) or set
 `delete_tree: false`; otherwise each environment's run undoes the
 other's, and neither is ever "not needed".
 
+A root may use any of Spack's variables: `$env/modules` is the
+environment's own `modules` directory, as spack-stack writes it. The
+module asks Spack for the root, inside the environment, and finds it where
+Spack writes the files. A root Spack cannot resolve fails the task. Before
+the release after 0.0.4, a root written with `$env` was not found (see
+`CHANGELOG.md`). The module files under a root are Spack's: what another
+tool adds there is removed by the next regeneration.
+
 The environment's `spack.yaml` itself is not this collection's business:
 it is a file, and Ansible's `template` writes it. What Spack needs around
 it, such as loaded environment modules, is given with the task's

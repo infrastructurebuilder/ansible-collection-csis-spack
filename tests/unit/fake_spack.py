@@ -16,7 +16,12 @@ State keys:
   mirrors          {name: url}, for ``mirror list``
   mirror_contents  hashes the mirror has
   module_text      the text written into each module file
-  module_roots     {system: root}, for ``config get --json modules``; empty: Spack's defaults
+  module_roots     {system: root}, for ``config get --json modules`` and the ``root_path`` line;
+                   empty: Spack's defaults. A root may hold Spack's variables ($env, ${env},
+                   $spack, ${spack}, ~), resolved as Spack resolves them (spec 014, ``expand``)
+  store_root       the store root the ``STORE.root`` line prints; default Spack's own,
+                   $spack/opt/spack (spec 014)
+  command_line_config  each ``-c <setting>`` given before the command, in order (spec 014)
   modules_config   more keys of modules:default; "suffix" is added to each module file's name
   push_format      "other": ``buildcache push`` words its messages as no Spack does today
   overwritten      hashes that a push with --force replaced on the mirror, in order
@@ -25,6 +30,7 @@ State keys:
                    commands that differ behave as in those versions (fake_spack_setup.py)
   (and those of fake_spack_setup.py, for configuration, mirrors, keys and detection)
   concretized_manifest  the text of the environment's spack.yaml at its last ``concretize``
+  concretized_entries   the names in the environment's directory at its last ``concretize``
   calls            every argument list the fake was run with
 """
 
@@ -100,6 +106,42 @@ def config_get_for(code: str) -> list[str]:
 STAND_IN = Path(__file__).with_name("stand_in")
 
 
+SPACKS_DEFAULT_ROOTS = {"tcl": "$spack/share/spack/modules", "lmod": "$spack/share/spack/lmod"}
+
+
+def expand(path: str, env: str | None, state: dict[str, Any]) -> str:
+    """Resolve Spack's variables in a path as Spack does (spec 014, research R2).
+
+    $env and ${env} are the environment's directory, and stay as they are
+    without one; $spack and ${spack} are Spack's prefix; a leading ~ is the
+    home directory.
+    """
+    if env is not None:
+        path = path.replace("${env}", env).replace("$env", env)
+    path = path.replace("${spack}", state["root"]).replace("$spack", state["root"])
+    return str(Path(path).expanduser())
+
+
+def python_line(state: dict[str, Any], env: str | None, code: str) -> str | None:
+    """Answer the module's ``root_path`` and ``STORE.root`` lines (spec 014), or None."""
+    if "root_path" in code:
+        import ast
+
+        listed = re.search(r"for \w+ in (\[[^\]]*\])", code)
+        assert listed, f"the stand-in does not know this Python: {code!r}"
+        systems = ast.literal_eval(listed.group(1))
+        roots = state.get("module_roots", {})
+        return json.dumps(
+            {
+                system: expand(roots.get(system) or SPACKS_DEFAULT_ROOTS[system], env, state)
+                for system in systems
+            }
+        )
+    if "STORE.root" in code:
+        return expand(state.get("store_root", "$spack/opt/spack"), env, state)
+    return None
+
+
 def run_script(script: str, args: list[str]) -> int:
     """``spack python <script> <args>``: run it here, finding the stand-in ``spack.util.spack_yaml``."""
     import runpy
@@ -120,10 +162,21 @@ def main(argv: list[str]) -> int:
     save(path, state)
     if argv[-1:] == ["--help"]:
         return help_text(state, argv[:-1])
+    while argv[:1] == ["-c"]:
+        # Spack's command-line configuration scope (spec 014): recorded, otherwise ignored.
+        state.setdefault("command_line_config", []).append(argv[1])
+        save(path, state)
+        argv = argv[2:]
     if argv[:1] == ["-e"]:
         env_args, rest = argv[:2], argv[2:]
     else:
         env_args, rest = [], argv
+    if (
+        rest[:2] == ["python", "-c"]
+        and python_line(state, env_args[1] if env_args else None, rest[2]) is not None
+    ):
+        print(python_line(state, env_args[1] if env_args else None, rest[2]))
+        return 0
     if rest[:2] == ["python", "-c"]:
         # Spack 1.0's way to configuration as JSON, read as the "config get --json" it stands for.
         argv = env_args + config_get_for(rest[2])
@@ -154,6 +207,7 @@ def main(argv: list[str]) -> int:
         fail(state, "concretize")
         # What the environment held when it was concretized, for the tests to read.
         state["concretized_manifest"] = (Path(env) / "spack.yaml").read_text()
+        state["concretized_entries"] = sorted(item.name for item in Path(env).iterdir())
         save(path, state)
         (Path(env) / "spack.lock").write_text(json.dumps(state["lock"], indent=1, sort_keys=True))
     elif argv[:2] == ["find", "--json"] and env:
@@ -180,8 +234,9 @@ def main(argv: list[str]) -> int:
     elif argv[:1] == ["module"] and argv[2:3] == ["refresh"] and env:
         fail(state, "module")
         system = argv[1]
-        default_root = f"{state['root']}/share/spack/{'modules' if system == 'tcl' else system}"
-        root = Path(state.get("module_roots", {}).get(system) or default_root)
+        root = Path(
+            expand(state.get("module_roots", {}).get(system) or SPACKS_DEFAULT_ROOTS[system], env, state)
+        )
         if "--delete-tree" in argv:
             shutil.rmtree(root, ignore_errors=True)
         root.mkdir(parents=True, exist_ok=True)

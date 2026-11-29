@@ -384,14 +384,16 @@ def test_relative_paths_are_rewritten_in_the_copy_only(spack: Spack) -> None:
     # Spack's default for a develop entry with no path is its name, in the environment's directory.
     assert previewed["develop"]["cmake"] == {"spec": "cmake@=3.30.0", "path": f"{spack.env}/cmake"}
     assert (spack.env / "spack.yaml").read_text() == RELATIVE
-    calls = [call[0] for call in spack.state["calls"] if call[:1] in (["python"], ["-e"])]
-    assert calls[0] == "python", spack.state["calls"]
+    calls = spack.state["calls"]
+    rewrite = next(i for i, call in enumerate(calls) if any(arg.endswith("rewrite.py") for arg in call))
+    concretize = next(i for i, call in enumerate(calls) if "concretize" in call)
+    assert rewrite < concretize, calls
 
 
 def test_relative_paths_are_not_looked_for_where_there_are_none(spack: Spack) -> None:
     result = spack.module("spack_env", path=str(spack.env), check=True)
     assert result["failed"] is False, result.get("msg")
-    assert spack.calls("python") == []
+    assert [call for call in spack.calls("python") if call[1:2] != ["-c"]] == []
 
 
 def test_relative_paths_are_said_in_the_check_mode_note() -> None:
@@ -404,3 +406,165 @@ def test_relative_paths_are_said_in_the_check_mode_note() -> None:
     description = " ".join(" ".join(yaml.safe_load(documentation)["description"]).split())
     assert "are read where they are, also above the environment's directory" in description
     assert "records the same develop paths a real run would" in description
+
+
+# Spec 014: a module root written with Spack's variables is found where Spack writes.
+def rooted(spack: Spack, root: str, **options: Any) -> dict:
+    spack.update(module_roots={"tcl": root})
+    return spack.module("spack_env", path=str(spack.env), modules=["tcl"], **options)
+
+
+def files_under(path: Any) -> list[str]:
+    return sorted(item.name for item in path.iterdir()) if path.is_dir() else []
+
+
+def test_an_env_root_is_found_regenerated_once_and_then_left_alone(spack: Spack) -> None:
+    first = rooted(spack, "$env/modules")
+    assert (first["changed"], first["modules_refreshed"]) == (True, ["tcl"]), first
+    assert files_under(spack.env / "modules") == ["gmake-77tetl5", "zlib-u7p436i"]
+    calls = len(spack.calls("module"))
+    for run in range(1, 11):
+        repeat = rooted(spack, "$env/modules")
+        assert (repeat["changed"], repeat["modules_reason"]) == (False, "not_needed"), (run, repeat)
+    assert len(spack.calls("module")) == calls
+
+
+def test_an_env_root_in_braces_is_found(spack: Spack) -> None:
+    rooted(spack, "${env}/modules")
+    assert files_under(spack.env / "modules") == ["gmake-77tetl5", "zlib-u7p436i"]
+    assert rooted(spack, "${env}/modules")["modules_reason"] == "not_needed"
+
+
+def test_an_env_root_is_asked_of_spack(spack: Spack) -> None:
+    rooted(spack, "$env/modules")
+    pythons = [call for call in spack.calls("python", "-c") if "root_path" in call[2]]
+    assert len(pythons) == 1, spack.state["calls"]
+    assert spack.calls("location", "-r") == []
+
+
+def test_a_module_root_under_spack_or_home_or_absolute_is_found(spack: Spack, tmp_path: Any) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    for root, where in [
+        ("$spack/share/elsewhere", spack.root / "share" / "elsewhere"),
+        ("${spack}/share/braced", spack.root / "share" / "braced"),
+        ("~/modules", home / "modules"),
+        (str(tmp_path / "absolute"), tmp_path / "absolute"),
+    ]:
+        spack.update(module_roots={"tcl": root})
+        result = spack.module("spack_env", path=str(spack.env), modules=["tcl"], task_env={"HOME": str(home)})
+        assert result["modules_refreshed"] == ["tcl"], (root, result)
+        assert files_under(where) == ["gmake-77tetl5", "zlib-u7p436i"], root
+
+
+def test_no_module_root_configured_is_spacks_default(spack: Spack) -> None:
+    result = built_with_modules(spack)
+    assert result["modules_refreshed"] == ["tcl"]
+    assert files_under(spack.root.joinpath(*TREE)) == ["gmake-77tetl5", "zlib-u7p436i"]
+
+
+def test_a_module_root_spack_cannot_resolve_fails_before_regenerating(spack: Spack) -> None:
+    result = rooted(spack, "$nosuchvar/modules")
+    assert result["failed"] is True
+    assert "tcl" in result["msg"] and "$nosuchvar" in result["msg"], result["msg"]
+    assert spack.calls("module") == []
+
+
+def test_a_module_root_stamped_before_the_fix_is_regenerated_once(spack: Spack) -> None:
+    rooted(spack, "$env/modules")
+    stamp = spack.env / ".spack-env" / "csis_spack.modules.json"
+    old = json.loads(stamp.read_text())
+    old["trees"]["tcl"] = {"root": "$env/modules", "digest": old["trees"]["tcl"]["digest"]}
+    stamp.write_text(json.dumps(old))
+    refreshes = len(spack.calls("module"))
+    result = rooted(spack, "$env/modules")
+    assert result["modules_reason"] == "files_changed", result
+    assert len(spack.calls("module")) == refreshes + 1
+    assert json.loads(stamp.read_text())["trees"]["tcl"]["root"] == str((spack.env / "modules").resolve())
+    assert rooted(spack, "$env/modules")["modules_reason"] == "not_needed"
+
+
+def test_a_module_root_is_the_same_tree_by_a_link(spack: Spack, tmp_path: Any) -> None:
+    rooted(spack, "$env/modules")
+    link = tmp_path / "link"
+    link.symlink_to(spack.env)
+    result = spack.module("spack_env", path=str(link), modules=["tcl"])
+    assert (result["changed"], result["modules_reason"]) == (False, "not_needed"), result
+
+
+def installed_store(spack: Spack) -> None:
+    """A store under the environment with its database, as Spack leaves it after installing."""
+    spack.update(store_root="$env/install")
+    (spack.env / "install" / ".spack-db").mkdir(parents=True)
+    (spack.env / "install" / ".spack-db" / "lock").write_text("")
+
+
+def test_check_mode_gives_the_copy_the_env_root_store(spack: Spack) -> None:
+    installed_store(spack)
+    spack.module("spack_env", path=str(spack.env))
+    preview = spack.module("spack_env", path=str(spack.env), check=True)
+    assert (preview["changed"], preview["installed"]) == (False, []), preview
+    given = spack.state.get("command_line_config", [])
+    assert given and set(given) == {f"config:install_tree:root:{spack.env}/install"}, given
+    assert len(given) == 2  # the copy's concretize and its find
+
+
+def test_check_mode_with_an_env_root_store_and_nothing_installed_lists_every_spec(spack: Spack) -> None:
+    spack.update(store_root="$env/install")
+    preview = spack.module("spack_env", path=str(spack.env), check=True)
+    assert sorted(item["spec"] for item in preview["installed"]) == ["gmake", "zlib"]
+
+
+def test_check_mode_does_not_copy_a_store_inside_the_environment(spack: Spack) -> None:
+    installed_store(spack)
+    spack.module("spack_env", path=str(spack.env), check=True)
+    assert "install" not in spack.state["concretized_entries"], spack.state["concretized_entries"]
+    assert "spack.yaml" in spack.state["concretized_entries"]
+
+
+def test_the_module_root_and_what_a_refresh_does_under_it_are_documented() -> None:
+    """Spec 014, FR-004 and User Story 3: what a site reads about the root and a refresh."""
+    import yaml
+    from runner import ROOT
+
+    source = (ROOT / "plugins" / "modules" / "spack_env.py").read_text()
+    documentation = yaml.safe_load(source.split('DOCUMENTATION = r"""', 1)[1].split('"""', 1)[0])
+
+    def said(*keys: str) -> str:
+        node: Any = documentation
+        for key in keys:
+            node = node[key]
+        return " ".join(" ".join(node).split()).lower()
+
+    refresh = said("options", "refresh_modules", "description")
+    delete = said("options", "delete_tree", "description")
+    modules = said("options", "modules", "description")
+    description = said("description")
+    assert "files changed or added under the root" in refresh
+    assert "removes what another tool added" in delete
+    assert "another tool writes" in refresh + delete
+    assert "as spack resolves it" in modules and "cannot resolve fails the task" in modules
+    assert "also when its install tree is written with c($env)" in description
+
+
+def test_an_lmod_module_root_with_env_is_found_as_tcls_is(spack: Spack) -> None:
+    """Spec 014: Lmod's root is resolved by the same rules (research R2b)."""
+    spack.update(module_roots={"lmod": "$env/lmod"})
+    first = spack.module("spack_env", path=str(spack.env), modules=["lmod"])
+    assert (first["changed"], first["modules_refreshed"]) == (True, ["lmod"]), first
+    assert files_under(spack.env / "lmod") == ["gmake-77tetl5", "zlib-u7p436i"]
+    again_ = spack.module("spack_env", path=str(spack.env), modules=["lmod"])
+    assert again_["modules_reason"] == "not_needed"
+
+
+def test_check_mode_writes_nothing_into_a_store_with_no_database(spack: Spack) -> None:
+    """Spec 014, T023: Spack would create <store>/.spack-db/lock in a store it is pointed at."""
+    spack.update(store_root="$env/install")
+    preview = spack.module("spack_env", path=str(spack.env), check=True)
+    given = spack.state.get("command_line_config", [])
+    assert given, spack.state["calls"]
+    for setting in given:
+        store = setting.split("config:install_tree:root:", 1)[1]
+        assert not store.startswith(str(spack.env)), given
+    assert sorted(item["spec"] for item in preview["installed"]) == ["gmake", "zlib"]
+    assert not (spack.env / "install").exists()
