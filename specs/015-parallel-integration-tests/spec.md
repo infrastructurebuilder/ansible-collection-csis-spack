@@ -20,6 +20,10 @@ integration tests by Spack version".
   own time limit, 20 minutes, several times the longest test seen (about 4
   minutes on 2026-11-28). A test that passes it fails by name and version,
   and the run goes on.
+- Recorded on the operator's yes to the plan, 2026-11-29: the three tests
+  that take no Spack version use the pin's Spack, caches and user
+  configuration, so they run in the pin's group, in order with its tests
+  (plan, "Decision to confirm"; research R3).
 
 ## Context
 
@@ -84,10 +88,10 @@ unchanged tree; it passes each time, with the same tests.
 
 1. **Given** the tests of one Spack version, **When** the run is in
    parallel, **Then** they still run one after another, never two at once.
-2. **Given** a test that takes no Spack version (the move and checkout
-   tests against a clone of their own), **When** the run is in parallel,
-   **Then** it runs beside the others without sharing a version's
-   configuration.
+2. **Given** a test that takes no Spack version (the move tests, and the
+   `spack` step's install test), **When** the run is in parallel, **Then**
+   it runs in the group of the version whose Spack it uses, the pin's, in
+   order with that version's tests.
 
 ---
 
@@ -131,8 +135,9 @@ this spec documents; they run in order, as today.
   the tests of different Spack versions at the same time.
 - **FR-002**: The tests of one Spack version MUST run one after another,
   never two at once, because they share that version's configuration.
-- **FR-003**: The tests that take no Spack version MUST run beside the
-  others, and MUST NOT share a version's configuration with them.
+- **FR-003**: The tests that take no Spack version MUST run in the group of
+  the version whose Spack, caches and configuration they use (the pin's),
+  in order with that version's tests.
 - **FR-004**: The same tests MUST run as before, with the same verdict. A
   failure MUST be reported by name and version, as today.
 - **FR-005**: `just integration` MUST still take pytest's arguments
@@ -149,7 +154,8 @@ this spec documents; they run in order, as today.
 ### Key Entities
 
 - **A group of tests**: the tests that must not run beside each other: all
-  those of one Spack version, or those that take none.
+  those of one Spack version, with the pin's group also holding those that
+  take none.
 
 ## Success Criteria *(mandatory)*
 
