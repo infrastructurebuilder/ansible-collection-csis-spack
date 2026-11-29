@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Done 2026-11-28, with converge's T036–T037: the inventory is complete, `just full-test` passing (464 unit, 36 integration). Merged into `develop`. Not released: its documentation goes out with the next release.
+**Status**: Done 2026-11-29, with converge's T036–T038: the inventory is complete, `just full-test` passing (465 unit, 36 integration). Merged into `develop`. Not released: its documentation goes out with the next release.
 
 **Input**: The operator, 2026-11-27: "Make a spec 013 for ensuring that
 documentation covers all the cases of this project."
