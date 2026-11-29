@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Done 2026-11-29: `just full-test` passing three times in a row (39, 41 and 32 minutes, against about 70 before); the integration stage in 37% of its serial time when measured alone (T007), 34–46% in the three full runs. Not merged, not released.
 
 **Input**: The operator, 2026-11-29, after asking why `just full-test` takes
 so long and whether some of it can run in parallel: "parallelize the
