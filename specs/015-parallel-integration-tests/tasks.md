@@ -45,7 +45,7 @@ thing this spec keeps apart.
 
 ## Phase 2: Foundational
 
-- [ ] T003 In `pyproject.toml`, `[dependency-groups] dev`, add `"pytest-timeout>=2"` beside `"pytest-xdist>=3"`. Update `uv.lock` with `uv lock` and the environment with `just init`, then run `just unit tests/unit/test_metadata.py`: it passes. Commit with the lock file
+- [X] T003 In `pyproject.toml`, `[dependency-groups] dev`, add `"pytest-timeout>=2"` beside `"pytest-xdist>=3"`. Update `uv.lock` with `uv lock` and the environment with `just init`, then run `just unit tests/unit/test_metadata.py`: it passes. Commit with the lock file
 
 ---
 
