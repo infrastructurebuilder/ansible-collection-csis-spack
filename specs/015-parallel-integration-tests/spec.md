@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Done 2026-11-29: `just full-test` passing three times in a row (39, 41 and 32 minutes, against about 70 before); the integration stage in 37% of its serial time when measured alone (T007), 34–46% in the three full runs. With converge's T015, `just full-test` passed again in 34 minutes (471 unit, 36 integration). Merged into `develop`, not released.
+**Status**: Done 2026-11-29: `just full-test` passing three times in a row (39, 41 and 32 minutes, against about 70 before); the integration stage in 37% of its serial time when measured alone (T007), 34–46% in the three full runs. With converge's T015, `just full-test` passed again in 34 minutes (471 unit, 36 integration). Merged into `develop` and converged 2026-11-29, not released.
 
 **Input**: The operator, 2026-11-29, after asking why `just full-test` takes
 so long and whether some of it can run in parallel: "parallelize the
