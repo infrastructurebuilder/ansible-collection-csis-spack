@@ -61,6 +61,7 @@ def test_there_is_an_example_for_each_situation_the_plan_names() -> None:
         "compiler-toolset",
         "site-mirror-with-key",
         "spack-installed-by-the-role",
+        "spack-moved-to-a-new-version",
         "system-compiler",
         "unwanted-compilers",
     ]
@@ -305,3 +306,24 @@ def test_spack_installed_by_the_role(spack: Spack, tmp_path: Path) -> None:
     assert mark.exists(), "the later steps did not run the Spack the example installs"
     assert spack.scope("site", "config") == {"build_jobs": 8}
     assert spack.setup(steps).changed == [False, False, False]
+
+
+def test_spack_moved_to_a_new_version(spack: Spack, tmp_path: Path) -> None:
+    """Spec 013: a site moving its nodes to a new Spack, with move: true (spec 005)."""
+    steps = load("spack-moved-to-a-new-version.yml")["spack_setup"]
+    assert steps[0]["kind"] == "spack" and steps[0].get("move") is True
+    url, commits = make_source(tmp_path, runs=spack.bin / "spack", mark=tmp_path / "ran")
+    path = tmp_path / "opt" / "spack"
+    # The node as it was: the Spack the site installed before, at the earlier version.
+    before = [steps[0] | {"source": url, "path": str(path), "version": "v1.0.0"}]
+    assert spack.setup(before).rc == 0
+    steps[0] = steps[0] | {"source": url, "path": str(path)}
+    moved = spack.setup(steps)
+    assert moved.rc == 0, moved.output
+    assert moved.changed[0] is True
+    assert steps[0]["version"] == "v1.2.0"
+    head = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    )
+    assert head.stdout.strip() == commits["v1.2.0"]
+    assert spack.setup(steps).changed == [False] * len(steps)

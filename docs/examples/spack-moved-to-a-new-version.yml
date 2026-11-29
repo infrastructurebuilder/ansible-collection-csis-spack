@@ -1,0 +1,22 @@
+---
+# A site moving its nodes to a new Spack. The nodes have the Spack an earlier
+# run of the role installed at /opt/spack, at an earlier version; this list
+# names the new one and allows the move. Without move: true, a Spack at
+# another version makes the step fail, and nothing is changed.
+#
+# The move keeps what the site added at the path, and refuses, with nothing
+# changed, to overwrite one of the site's files with one of the new
+# version's, or to move a Spack whose own files have been edited (spec 005).
+# Once moved, a second application reports no change.
+#
+# Every step after it runs the Spack it moved, /opt/spack/bin/spack, so
+# spack_setup_executable is not needed.
+spack_setup:
+  - kind: spack
+    version: v1.2.0
+    path: /opt/spack
+    move: true
+  - kind: config
+    settings:
+      config:
+        build_jobs: 8

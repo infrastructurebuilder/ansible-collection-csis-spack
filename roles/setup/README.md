@@ -194,6 +194,32 @@ leaves out what the step leaves out.
    it is captured stops the role with every problem and its step's number,
    and nothing has been changed. (Values are checked by each module when
    its step runs.)
+
+   The role's message begins "spack_setup cannot be carried out, and nothing
+   was changed:" and gives every problem it found, joined by semicolons.
+   Each names the step by its number (and kind):
+
+   - "spack_setup must be a list of steps, not …": `spack_setup` is not a
+     list.
+   - "step N is not a mapping": a step is not a mapping of options.
+   - "step N: kind is …; it must be one of …": the kind is unknown or
+     missing; the kinds are those in the table above.
+   - "step N (kind): '…' is not an option of this kind": an option of
+     another kind, or a misspelling; the table above lists each kind's
+     options.
+   - "step N (kind): '…' is required": a required option is missing.
+   - "step N (kind): no earlier step captures an environment named …":
+     name an environment only after the `environment` step that captures
+     it.
+   - "step N (kind): environment must be a name or a mapping of variables".
+   - "step N (environment): an earlier step already captures …": two
+     `environment` steps capture the same name.
+   - "step N (spack): a spack step must be the first step, so that every
+     step runs the Spack it installs".
+   - "step N (spack): path must be an absolute path, not …".
+   - "step N (spack): it installs …, but spack_setup_executable is …; leave
+     spack_setup_executable unset, or set it to …": the role runs the Spack
+     the `spack` step installs.
 2. **Carries out each step in the order written.** A step that fails stops
    the rest.
 3. **Leaves `spack_setup_results`:** one entry per step, with its number,

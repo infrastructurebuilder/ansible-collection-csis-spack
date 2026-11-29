@@ -116,6 +116,63 @@ options:
     version_added: 0.0.4
 notes:
   - The C(setup) role carries this module out as its C(spack) step.
+  - 'The task fails with "could not read git''s version from" when git
+    --version prints something the module does not understand. Check the git
+    on the node.'
+  - 'The task fails with "git status failed at …:" when git cannot read the
+    state of the Spack''s clone at the path, with git''s own message after the
+    colon. Look at the clone with git status by hand.'
+  - 'The task fails with "git ls-tree failed at …:" when git cannot list the
+    files of the version being moved to, with git''s own message. Check that
+    the version exists in the source.'
+  - 'The task fails with "--version did not print a version:" when the
+    installed Spack''s spack --version prints no version, so it cannot be
+    checked. Nothing at the path is changed.'
+  - 'The task fails with "is Spack …; this collection needs Spack 1.0 or
+    later" when the version named installs a Spack older than 1.0. Name 1.0 or
+    later.'
+  - 'The task fails with "could not make a directory for Spack beside …:"
+    when the directory that holds path cannot be written. Give the task the
+    rights to write there (become), or choose another path.'
+  - 'The task fails with "could not move Spack into place at …:" when the
+    installed Spack cannot be renamed into place at path. Nothing is left at
+    path; check its directory''s rights.'
+  - 'The task fails with "could not make a directory beside … to move Spack:"
+    when, for a move, the directory that holds path cannot be written. Give
+    the task the rights to write there.'
+  - 'The task fails with "moving the Spack at … to … would overwrite these
+    files of the site''s, which … has files of its own at: …. Nothing was
+    changed: move them aside and run again" when a move would overwrite files
+    the site added at the path, which the version moved to has files of its
+    own at. Nothing is changed: move them aside and run again.'
+  - '"the source holds a credential (a user name or password in its address),
+    which would be shown and kept in the Spack''s own git configuration;
+    nothing was run. Use a git credential helper or an SSH key instead". A
+    source written with a user name or password is refused before anything is
+    run.'
+  - '"version … looks like a short commit hash; give the commit''s full hash
+    (40 hexadecimal digits), since git cannot fetch a commit by a short one. A
+    tag or branch so named is refused too; nothing was run". A version of 7 to
+    39 hexadecimal digits is refused before anything is run.'
+  - '"path must be an absolute path, not".'
+  - 'The task fails with "git … is older than 2.18, the oldest this module
+    needs" when the node''s git is older than 2.18. Install a newer git first,
+    for example with a package task before the role.'
+  - 'The task fails with ": it is not a Spack. Nothing was changed" when path
+    holds something that is not a Spack (no bin/spack). Nothing is changed;
+    choose another path or empty it.'
+  - 'The task fails with "holds Spack at another version: it is at …, and
+    spack --version prints …; … was asked for. Nothing was changed: without
+    move, this module does not move a Spack to another version" when path
+    holds a Spack at another version and move is not set. Set move: true to
+    move it.'
+  - 'The task fails with "the Spack at …, at …, has these of its own files
+    edited: …. Nothing was changed: a move would overwrite them" when move is
+    set but files of the Spack itself have been edited at path. Nothing is
+    changed: commit or undo the edits, then run again.'
+  - 'When git fails, the task fails with git''s own message ("git … failed:
+    …"), and the installed Spack''s when spack --version fails ("… --version
+    failed: …"). Nothing at path is changed by a failure.'
 seealso:
   - module: infrastructurebuilder.csis_spack.spack_config
 """

@@ -77,6 +77,23 @@ notes:
     (the user scope, C(~/.spack), or the system scope, C(/etc/spack)) cannot
     be written to; Spack 1.1 leaves it out. The module fails and says so;
     make the directory first. Spack 1.0 and 1.2 make it on the first write.
+  - 'The task fails with "to remove a whole section, name its keys: … has
+    none" with state: absent and a section given with no keys. Name the keys
+    to remove.'
+  - 'The task fails with "the section … must be a mapping, not" when a section
+    of settings is not a mapping.'
+  - 'The task fails with "Spack did not take the settings of … as given; the
+    scope now holds …, not" when, after writing, the scope does not hold what
+    was given; the message shows both. This is a Spack behaviour the module
+    does not know: report it.'
+  - 'When Spack itself fails, the task fails with Spack''s own message and the
+    end of what it printed. The README''s section "When a task fails" lists
+    the failures of the Spack runner the modules share, with what to do.'
+  - 'On Spack 1.1, a configuration scope whose directory does not exist yet is
+    left out, so a task writing to it fails and says which directory to make
+    (~/.spack or SPACK_USER_CONFIG_PATH for user, /etc/spack or
+    SPACK_SYSTEM_CONFIG_PATH for system). Spack 1.0 and 1.2 make the directory
+    on the first write.'
 """
 
 EXAMPLES = r"""

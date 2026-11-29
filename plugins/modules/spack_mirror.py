@@ -78,6 +78,12 @@ notes:
     (the user scope, C(~/.spack), or the system scope, C(/etc/spack)) cannot
     be written to; Spack 1.1 leaves it out. The module fails and says so;
     make the directory first. Spack 1.0 and 1.2 make it on the first write.
+  - 'The task fails with "Spack did not record the mirror as given:" when,
+    after adding it, Spack''s list shows the mirror otherwise than declared;
+    the message shows what Spack recorded.'
+  - 'When Spack itself fails, the task fails with Spack''s own message and the
+    end of what it printed. The README''s section "When a task fails" lists
+    the failures of the Spack runner the modules share, with what to do.'
 """
 
 EXAMPLES = r"""

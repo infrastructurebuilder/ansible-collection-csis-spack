@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Draft
+**Status**: Done 2026-11-28: the inventory is complete, `just full-test` passing (452 unit, 36 integration). Not released: its documentation goes out with the next release.
 
 **Input**: The operator, 2026-11-27: "Make a spec 013 for ensuring that
 documentation covers all the cases of this project."
@@ -30,6 +30,16 @@ documentation covers all the cases of this project."
   site's names, and that every failure and refusal message the modules and
   the filter can raise is described in the documentation; and a review list
   in this spec for the prose that tests cannot judge.
+
+### Session 2026-11-28
+
+- Recorded on the operator's yes to the plan, 2026-11-28: a failure counts
+  as documented when the longest run of constant words of its message (at
+  least three) is in the documentation a site reads first for it, found by a
+  test with Python's `ast`; a message with no such run is listed in the
+  inventory and held by the review list; and no unit test runs
+  `ansible-doc`, which galaxy-importer runs on every plugin in
+  `just full-test`.
 
 ## User Scenarios & Testing *(mandatory)*
 

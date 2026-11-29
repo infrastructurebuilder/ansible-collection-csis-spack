@@ -12,6 +12,10 @@ spack_setup_scope: site
 spack_setup_base:
   # "spack config add" without --scope writes to the user scope, and that is
   # where the script's two settings are. Said here, it is at least visible.
+  # This example keeps them there, to reproduce the script. The sandbox
+  # itself moved them to the site scope, where every user of that Spack, on
+  # every node, gets them, not only the login user (spec 010, Clarifications):
+  # with spack_setup_scope: site, as above, that is a step with no scope.
   - kind: config
     scope: user
     settings:

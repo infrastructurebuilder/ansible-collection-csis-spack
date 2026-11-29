@@ -90,9 +90,10 @@ it must find.
   `installed` with the specs newly installed, `modules_refreshed` with
   the module systems whose files changed. Module files are regenerated
   only when they need to be (`refresh_modules: when_needed`, the
-  default): when the run concretized or installed something, or when
-  `spack.lock`, the modules configuration or the module files themselves
-  have changed since it last regenerated them, so a file deleted or
+  default): when the run concretized or installed something, when a
+  module root is missing, or when `spack.lock`, the modules configuration
+  or the module files themselves have changed since it last regenerated
+  them, so a file deleted or
   edited by hand is put back, and a run with nothing to do touches
   nothing. In check mode it concretizes a copy of the environment in a
   temporary directory and says what would change and what would be
@@ -169,6 +170,30 @@ it, such as loaded environment modules, is given with the task's
 `ansible-doc infrastructurebuilder.csis_spack.spack_env` gives every
 option.
 
+## When a task fails
+
+A module fails with its own message when what it was given cannot be
+carried out; each module's `ansible-doc` lists them. When Spack (or, for
+`spack_checkout`, git) itself fails, the task fails with Spack's own
+message: the command that was run, its exit code, and the end of what it
+printed ("… failed (exit …):"). That is where to look first.
+
+On Spack 1.1, a configuration scope whose directory does not exist yet is
+left out, and a task writing to it fails with a message saying which
+directory to make (`~/.spack` or `SPACK_USER_CONFIG_PATH` for `user`,
+`/etc/spack` or `SPACK_SYSTEM_CONFIG_PATH` for `system`). Spack 1.0 and 1.2
+make it on the first write.
+
+The other failures of the Spack runner the modules share:
+
+- The task fails with "cannot read a version from 'spack --version':" when spack --version prints no version the modules can read. Check that the executable named is Spack.
+- The task fails with "no mirror named …; Spack knows" when a module names a mirror Spack does not know. The message lists the ones it knows; add the mirror first, for example with a mirror step.
+- The task fails with "Spack … is too old: this collection needs Spack …. … or later" when the Spack named is older than 1.0. Install Spack 1.0 or later, for example with the setup role's spack step.
+- The task fails with "could not read the module roots Spack gave:" when Spack's answer for the module roots of an environment is not what the modules expect. Report it, with the Spack version.
+- The task fails with "the module root of … is … as Spack resolves it: … is not a variable Spack knows. Nothing was regenerated." when a module root uses a variable Spack does not resolve. Nothing is regenerated; use Spack's own variables ($env, $spack, ~) or an absolute path.
+- The task fails with "Spack gave no store root for the environment" when Spack names no install tree for the environment in check mode. Report it, with the Spack version.
+- The task fails with "a configuration key cannot contain a colon:" when a setting's key holds a colon, which Spack's paths use to separate keys. Nest the setting instead.
+
 ## Requirements
 
 - ansible-core 2.16 or later; it is tested with the 2.16 series, which
@@ -203,6 +228,11 @@ just publish     # from the tag: upload to Galaxy (needs GALAXY_API_KEY)
 ```
 
 ### Publishing a release
+
+Before a release is cut, go through the documentation's review list,
+[specs/013-documentation-covers-every-case/checklists/documentation-review.md](specs/013-documentation-covers-every-case/checklists/documentation-review.md),
+under a heading for that release: what the documentation tests cannot
+judge, such as whether each failure says what to do.
 
 A release is published to Galaxy from its tag, in either of two ways,
 which both run `just publish`:
