@@ -131,9 +131,37 @@ class Failure:
         return f"{self.path.relative_to(ROOT)}:{self.line}"
 
 
+def assignments(tree: ast.AST) -> dict[int, dict[str, list[ast.AST]]]:
+    """For each function (by the line of its def), the values assigned to each plain name in it."""
+    found: dict[int, dict[str, list[ast.AST]]] = {}
+    for function in ast.walk(tree):
+        if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            names: dict[str, list[ast.AST]] = {}
+            for node in ast.walk(function):
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name):
+                            names.setdefault(target.id, []).append(node.value)
+            found[function.lineno] = names
+    return found
+
+
+def enclosing_function(tree: ast.AST, line: int) -> int | None:
+    """The line of the innermost def that holds ``line``."""
+    best = None
+    for function in ast.walk(tree):
+        if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            end = getattr(function, "end_lineno", None) or function.lineno
+            if function.lineno <= line <= end and (best is None or function.lineno > best):
+                best = function.lineno
+    return best
+
+
 def python_failures(path: Path, reads_first: Path) -> list[Failure]:
     found = []
-    for node in ast.walk(ast.parse(path.read_text())):
+    tree = ast.parse(path.read_text())
+    assigned = assignments(tree)
+    for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
@@ -150,9 +178,15 @@ def python_failures(path: Path, reads_first: Path) -> list[Failure]:
             message = node.args[0] if node.args else None
         if message is None:
             continue
-        parts = constant_parts(message)
-        if parts is not None and any(part.strip() for part in parts):
-            found.append(Failure(path, node.lineno, tuple(parts), reads_first))
+        messages = [message]
+        if isinstance(message, ast.Name):
+            # A message held in a variable: each string assigned to it in the same function (spec 013, T036).
+            function = enclosing_function(tree, node.lineno)
+            messages = assigned.get(function, {}).get(message.id, []) if function is not None else []
+        for each in messages:
+            parts = constant_parts(each)
+            if parts is not None and any(part.strip() for part in parts):
+                found.append(Failure(path, getattr(each, "lineno", node.lineno), tuple(parts), reads_first))
     if path.name == "setup_problems.py":
         # A list that is not a list: returned at once, not appended.
         for node in ast.walk(ast.parse(path.read_text())):
@@ -163,11 +197,22 @@ def python_failures(path: Path, reads_first: Path) -> list[Failure]:
     return found
 
 
+def role_tasks(tasks: list[Any]) -> list[dict[str, Any]]:
+    """Every task, also those inside a block, its rescue and its always (spec 013, T036)."""
+    found = []
+    for task in tasks or []:
+        if isinstance(task, dict):
+            found.append(task)
+            for section in ("block", "rescue", "always"):
+                found += role_tasks(task.get(section) or [])
+    return found
+
+
 def role_failures() -> list[Failure]:
     found = []
     for path in sorted((ROLE / "tasks").rglob("*.yml")):
         text = path.read_text()
-        for task in yaml.safe_load(text) or []:
+        for task in role_tasks(yaml.safe_load(text) or []):
             for action, field in (("ansible.builtin.fail", "msg"), ("ansible.builtin.assert", "fail_msg")):
                 message = (task.get(action) or {}).get(field) if isinstance(task, dict) else None
                 if isinstance(message, str):
@@ -279,3 +324,25 @@ def test_the_failures_are_found() -> None:
     """The search itself works: each place that can fail gives at least one message."""
     places = {failure.path.name for failure in FAILURES}
     assert {"spack.py", "setup_problems.py", "main.yml", "spack_checkout.py", "spack_config.py"} <= places
+
+
+QUOTED = re.compile(r'fails with "([^"]+)"')
+
+
+@pytest.mark.parametrize("path", [*MODULES, ROOT / "README.md"], ids=lambda path: path.stem)
+def test_every_failure_the_documentation_quotes_is_one_the_code_has(path: Path) -> None:
+    """Spec 013, T037: documentation of a failure the code no longer raises fails the tests too."""
+    if path.suffix == ".py":
+        text = " ".join(yaml.safe_load(block(path.read_text(), "DOCUMENTATION")).get("notes") or [])
+        own = [failure for failure in FAILURES if failure.path == path]
+    else:
+        text = path.read_text()
+        own = []
+    runner = [failure for failure in FAILURES if failure.path.name == "spack.py"]
+    quoted = QUOTED.findall(" ".join(text.split()))
+    unknown = [
+        quote
+        for quote in quoted
+        if not any(failure.words and failure.words in normalize(quote) for failure in own + runner)
+    ]
+    assert unknown == [], f"{path.relative_to(ROOT)} quotes failures the code does not have: {unknown}"
