@@ -167,10 +167,13 @@ passes, with the new example among those carried out.
 - [X] T029 [P] In `README.md`, "Publishing a release": a step before the release, going through `specs/013-documentation-covers-every-case/checklists/documentation-review.md` again, under a heading for that release
 - [X] T030 [P] In `CHANGELOG.md`, the Unreleased section, "Documented": each gap closed by T010–T027, one line each (FR-004). Add `specs/013-documentation-covers-every-case` to the section's opening line
 - [X] T031 Check `inventory.md`: no row is **gap** (SC-001). Set its state line to **complete** with the date. Record research R6's gap 6 (`ansible-doc`) as held by galaxy-importer in `just full-test` (the operator's decision 2)
-- [ ] T032 Run `just test`
-- [ ] T033 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes
-- [ ] T034 Check every FR-001–FR-005 and SC-001–SC-003 of [spec.md](spec.md), the spec's three edge cases, and the scenarios of [quickstart.md](quickstart.md), against a test or a task above; add any that are missing
-- [ ] T035 Set the Status line of `specs/013-documentation-covers-every-case/spec.md` (done, the date, `just full-test` passing, not merged, not released) and spec 013's row in `specs/README.md` (State, Tasks: 35). Commit
+- [X] T032 Run `just test`
+- [X] T033 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes. (2026-11-28: the first run stopped at the type check, on two keys in `tests/unit/test_documentation.py` not narrowed to `str`. They were narrowed, and the second run passed: 452 unit and 36 integration tests, sanity and the import check.)
+- [X] T034 Check every FR-001–FR-005 and SC-001–SC-003 of [spec.md](spec.md), the spec's three edge cases, and the scenarios of [quickstart.md](quickstart.md), against a test or a task above; add any that are missing. (Done 2026-11-28.
+  - **Functional requirements:** FR-001 by `inventory.md` (complete); FR-002 by T010–T021 and T026–T027; FR-003 (a) and (c) by `tests/unit/test_documentation.py` and (b) by T023–T025, with the prose on the review list; FR-004 by T030; FR-005 by T023–T024.
+  - **Success criteria:** SC-001 by the inventory; SC-002 by T009's and T023's trials; SC-003 by `test_every_example_is_a_list_that_can_be_carried_out` and T025.
+  - **Edge cases:** internal cases by inventory table 7; Spack's or git's message passed on, in each module's notes and the README; documentation of a case the code no longer has, by T004–T007 in both directions.)
+- [X] T035 Set the Status line of `specs/013-documentation-covers-every-case/spec.md` (done, the date, `just full-test` passing, not merged, not released) and spec 013's row in `specs/README.md` (State, Tasks: 35). Commit
 
 ---
 

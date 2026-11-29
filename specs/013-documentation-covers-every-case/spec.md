@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Draft
+**Status**: Done 2026-11-28: the inventory is complete, `just full-test` passing (452 unit, 36 integration). Not released: its documentation goes out with the next release.
 
 **Input**: The operator, 2026-11-27: "Make a spec 013 for ensuring that
 documentation covers all the cases of this project."
