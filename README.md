@@ -16,10 +16,11 @@ of the examples, kept apart from the code.
 
 ## Status
 
-0.0.4 (2026-11-27): nine modules, a role and its filters, tested against a
+0.0.5 (2026-11-29): nine modules, a role and its filters, tested against a
 stand-in for Spack and against the real Spack 1.0.0, 1.1.0 and 1.2.0. Since
 0.0.4 the role can install Spack itself, and move it to another version when
-a site asks. It is on
+a site asks. 0.0.5 finds a module root written with `$env`, as spack-stack
+writes it, and documents every way a task can fail. It is on
 [Ansible Galaxy](https://galaxy.ansible.com/ui/repo/published/infrastructurebuilder/csis_spack/)
 as `infrastructurebuilder.csis_spack`; the first release there was 0.0.1
 (2026-11-18).
@@ -43,7 +44,7 @@ From this repository at a release tag:
 collections:
   - name: https://github.com/infrastructurebuilder/ansible-collection-csis-spack.git
     type: git
-    version: "0.0.4"
+    version: "0.0.5"
 ```
 
 Then `ansible-galaxy collection install -r requirements.yml`.
@@ -137,8 +138,7 @@ A root may use any of Spack's variables: `$env/modules` is the
 environment's own `modules` directory, as spack-stack writes it. The
 module asks Spack for the root, inside the environment, and finds it where
 Spack writes the files. A root Spack cannot resolve fails the task. Before
-the release after 0.0.4, a root written with `$env` was not found (see
-`CHANGELOG.md`). The module files under a root are Spack's: what another
+0.0.5, a root written with `$env` was not found (see `CHANGELOG.md`). The module files under a root are Spack's: what another
 tool adds there is removed by the next regeneration.
 
 The environment's `spack.yaml` itself is not this collection's business:
