@@ -96,3 +96,29 @@ def test_the_clones_are_made_on_the_controller_only_and_never_for_a_collection()
     collecting = SimpleNamespace(option=SimpleNamespace(collectonly=True))
     clone_on_controller(collecting, made.append)
     assert made == []
+
+
+def schedules_by_split_scope(scheduler: type) -> bool:
+    """Whether a pytest-xdist scheduler class has _split_scope and calls it when it schedules."""
+    import inspect
+
+    return "_split_scope" in scheduler.__dict__ and "self._split_scope(" in inspect.getsource(scheduler)
+
+
+def test_pytest_xdist_still_groups_by_the_method_the_grouping_overrides() -> None:
+    """ByVersion overrides LoadScopeScheduling._split_scope, a method pytest-xdist calls itself.
+
+    If a pytest-xdist upgrade renamed it or stopped calling it, the override
+    would be ignored and the tests grouped by file, with every test passing:
+    as --dist loadgroup stopped grouping under pytest 9 (spec 015, research
+    R2b). This test fails first.
+    """
+    assert schedules_by_split_scope(conftest().LoadScopeScheduling)
+
+
+def test_the_check_fails_for_a_scheduler_without_the_method() -> None:
+    class Elsewhere:
+        def _scope_of(self, nodeid: str) -> str:
+            return nodeid
+
+    assert not schedules_by_split_scope(Elsewhere)
