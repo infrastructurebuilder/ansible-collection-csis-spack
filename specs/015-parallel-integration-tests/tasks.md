@@ -121,3 +121,9 @@ T009 (a trial run, about a minute) beside T010 (documentation)
 - **MVP**: Phases 1–3: the parallel run, measured.
 - **Then** Phase 4 (one at a time) and Phase 5 (the limit shown working, the documentation, three passing runs).
 - **Done** when T012's three runs pass and T014 is committed. Merging into `develop` waits for the operator's word, then `/speckit-converge`.
+
+---
+
+## Phase 6: Convergence
+
+- [ ] T015 In `tests/unit/test_integration_groups.py`, a test that pytest-xdist's `LoadScopeScheduling` still defines `_split_scope` and still calls it when it schedules tests (`"_split_scope" in LoadScopeScheduling.__dict__`, and `inspect.getsource(LoadScopeScheduling)` contains `self._split_scope(`). Then a pytest-xdist upgrade that would silently stop `ByVersion` grouping by Spack version, as `loadgroup` stopped under pytest 9 (research R2b), fails `just test`. Seen to fail on a trial against a stand-in class without the method, then undone. Per FR-002 and Constitution IV (partial)
