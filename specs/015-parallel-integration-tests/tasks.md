@@ -61,12 +61,12 @@ runs one version's tests only.
 
 ### Tests (written first; they must fail)
 
-- [ ] T004 [US1] Create `tests/unit/test_integration_groups.py`. It puts `tests/integration` on `sys.path` (for `real_spack`, which the conftest imports), imports `tests/integration/conftest.py` by path (`importlib.util.spec_from_file_location`), and holds:
+- [X] T004 [US1] Create `tests/unit/test_integration_groups.py`. It puts `tests/integration` on `sys.path` (for `real_spack`, which the conftest imports), imports `tests/integration/conftest.py` by path (`importlib.util.spec_from_file_location`), and holds:
   - **The groups:** `group_of(params)`, given `{"spack_version": "v1.1.0"}`, gives `"v1.1.0"`; given `{}`, gives `real_spack.SPACK_VERSION`, the pin (FR-003, as amended).
   - **Every test has its mark:** the integration tests are collected in-process (`pytest.main(["--collect-only", "-q", "-m", "integration", "tests/integration"], plugins=[collector])`, where `collector` keeps the items in `pytest_collection_finish`). Each item has exactly one `xdist_group` mark, the marks' names are exactly `SPACK_VERSIONS`, and the three tests with no version are under the pin.
   - **Clones on the controller only, and never for a collection:** `clone_on_controller(config, make)` calls `make(version)` once for each version when `config` has no `workerinput` and is not collecting only. It does not call it at all when `config` has a `workerinput`, or when `config.option.collectonly` is true (research R4; analysis U1). So the collection above, run inside `just test`, clones nothing and needs no network.
 
-  Run `just unit tests/unit/test_integration_groups.py` and see it fail, because `tests/integration/conftest.py` does not exist.
+  Run `just unit tests/unit/test_integration_groups.py` and see it fail, because `tests/integration/conftest.py` does not exist. (2026-11-29: it failed so, and with no `xdist_group` mark on any test. Written in a worktree, where no integration run can happen. The collection runs in a subprocess, so that it does not mix with the running pytest.)
 
 ### Implementation
 
