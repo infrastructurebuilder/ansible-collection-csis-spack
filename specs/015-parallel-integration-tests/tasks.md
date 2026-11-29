@@ -1,0 +1,123 @@
+---
+
+description: "Task list for running the integration tests in parallel, one group per Spack version"
+---
+
+# Tasks: The integration tests run in parallel, one Spack version beside another
+
+**Input**: Design documents from `/specs/015-parallel-integration-tests/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md),
+[research.md](research.md), [data-model.md](data-model.md),
+[contracts/justfile.md](contracts/justfile.md), [quickstart.md](quickstart.md)
+
+**Tests**: the integration tests are the subject, and each change is shown
+working by a run of them. The grouping and the controller-only cloning are
+plain functions, held by a unit test written first (principle IV).
+
+**Branch**: `feature/parallel-integration-tests`. Commit locally after each
+phase. Merging, pushing and releasing happen only on the operator's word.
+
+**Where it runs**: in the repository's main checkout, not a separate
+worktree. The integration tests use the Spack clones, configuration and
+caches under the checkout's own `.tmp/`, and a fresh worktree would clone
+and bootstrap all three versions again. **Never two integration runs at
+once**: they would share each version's configuration, which is the very
+thing this spec keeps apart.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an
+  unfinished task)
+- **[Story]**: the user story the task belongs to (US1, US2, US3)
+- Every check runs through the `Justfile` (`just unit`, `just integration`,
+  `just test`, `just full-test`). Wrap a long run in
+  `/usr/local/bin/timeout` with a limit of 6000 seconds for a serial run.
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Once no other integration run is going (spec 013's included), check out `feature/parallel-integration-tests` in the main checkout and run `just test`: it passes
+- [ ] T002 The serial baseline for SC-001, on this tree, before any change: `time /usr/local/bin/timeout 6000 just integration`. Record against this task the wall time and the count (36 passed)
+
+---
+
+## Phase 2: Foundational
+
+- [ ] T003 In `pyproject.toml`, `[dependency-groups] dev`, add `"pytest-timeout>=2"` beside `"pytest-xdist>=3"`. Update `uv.lock` with `uv lock` and the environment with `just init`, then run `just unit tests/unit/test_metadata.py`: it passes. Commit with the lock file
+
+---
+
+## Phase 3: User Story 1 and User Story 2 — In parallel, by version, without interference (Priority: P1) 🎯 MVP
+
+**Goal**: `just integration` runs the three groups at once, each in order on
+a worker of its own, with the same 36 tests and the same verdict (FR-001,
+FR-002, FR-003, FR-004, FR-005, SC-001, SC-003).
+
+**Independent Test**: `time just integration` reports 36 passed, in at most
+45% of T002's time. In `-v` output, each worker (`[gw0]`, `[gw1]`, `[gw2]`)
+runs one version's tests only.
+
+### Tests (written first; they must fail)
+
+- [ ] T004 [US1] Create `tests/unit/test_integration_groups.py`. It imports `tests/integration/conftest.py` by path (`importlib.util.spec_from_file_location`), and holds:
+  - **The groups:** `group_of(params)`, given `{"spack_version": "v1.1.0"}`, gives `"v1.1.0"`; given `{}`, gives `real_spack.SPACK_VERSION`, the pin (FR-003, as amended).
+  - **Every test has one:** every integration test, collected with `pytest --collect-only -q -m integration tests/integration` through `subprocess`, gets a group under `group_of`, and the groups are exactly `SPACK_VERSIONS`.
+  - **Clones on the controller only:** `clone_on_controller(config, make)` calls `make(version)` once for each version when `config` has no `workerinput`, and not at all when it has one (research R4).
+
+  Run `just unit tests/unit/test_integration_groups.py` and see it fail, because `tests/integration/conftest.py` does not exist.
+
+### Implementation
+
+- [ ] T005 [US1] Create `tests/integration/conftest.py`, with a docstring citing spec 015:
+  - **`group_of(params)`:** the `spack_version` parameter, or the pin's when there is none.
+  - **`pytest_collection_modifyitems(items)`:** adds `pytest.mark.xdist_group(name=group_of(getattr(item, "callspec", None) and item.callspec.params or {}))` to each item.
+  - **`clone_on_controller(config, make)`:** as T004 says.
+  - **`pytest_configure(config)`:** calls `clone_on_controller(config, real_spack_env)`.
+
+  Run T004's test: it passes. Run `just integration -k yes_to_all_help` (a quick test on each version): it passes as before, still serially.
+- [ ] T006 [US1] In the `Justfile`, the `integration` recipe: `uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"` (plan, "The `Justfile`"). Run `just integration -k yes_to_all_help -v`, and see three workers, each with one version's test
+- [ ] T007 [US1] Run `time /usr/local/bin/timeout 6000 just integration -v`. Record against this task the wall time, its share of T002's (SC-001: at most 45%), the count (36 passed, SC-003), and the versions each worker ran, read from the `[gwN]` lines (FR-002, FR-003: one group per worker; the three version-less tests on the pin's). Commit Phases 3's changes
+
+**Checkpoint**: User Stories 1 and 2 work: in parallel by version, the same tests, no group split.
+
+---
+
+## Phase 4: User Story 3 — One at a time, when diagnosing (Priority: P3)
+
+**Goal**: a documented way to run them serially (FR-006).
+
+- [ ] T008 [US3] Run `just integration -n 0 -k yes_to_all_help -v`: the tests run in the one process, in order, with no `[gwN]` workers. Record it against this task
+
+---
+
+## Phase 5: Polish & Cross-Cutting Concerns
+
+- [ ] T009 A hang fails one test, not the run (FR-008), shown by a trial that is not committed. Put `time.sleep(30)` at the start of `test_the_yes_to_all_help_check_reads_the_real_spacks_help`, and run `just integration -k yes_to_all_help --timeout 10`; a later `--timeout` overrides the recipe's. Each version's test fails with "Timeout", named with its version, and the run ends normally. Undo the trial, check `git diff` is empty for the test file, and record the result against this task
+- [ ] T010 [P] The `Justfile`'s comment above `integration`, and `README.md`'s "Working on it", as [contracts/justfile.md](contracts/justfile.md) says (FR-007): three groups by Spack version at once, T007's time and `full-test`'s, `-n 0` to run them one at a time, and the 20-minute limit per test
+- [ ] T011 Run `just test`
+- [ ] T012 Run `just full-test` three times in a row on the unchanged tree, each with `time /usr/local/bin/timeout 6000`. Each passes, with 36 integration tests (SC-002). Record the three times against this task
+- [ ] T013 Check every FR-001–FR-008 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (fewer cores, the first run on a machine, a hang, a version added later) and [quickstart.md](quickstart.md)'s scenarios against a task above; add any missing. The first run on a machine is held by T004's controller-only test; fewer cores, by `-n 3` being the number of groups, not of cores
+- [ ] T014 Set the Status line of `specs/015-parallel-integration-tests/spec.md` (done, the date, `just full-test` passing three times, the times, not merged, not released) and spec 015's row in `specs/README.md` (State, Tasks: 14). Commit
+
+---
+
+## Dependencies & Execution Order
+
+- T001 waits for any other integration run to end. Then T002 (an hour, serially), then T003.
+- US1 and US2: T004, then T005, then T006, then T007.
+- US3: after T006.
+- Polish: T009 after T006. T010 can run beside T009, since it only writes. Then T011, T012 (about three times 25 minutes), T013, T014.
+
+## Parallel Example
+
+```text
+T009 (a trial run, about a minute) beside T010 (documentation)
+```
+
+## Implementation Strategy
+
+- **MVP**: Phases 1–3: the parallel run, measured.
+- **Then** Phase 4 (one at a time) and Phase 5 (the limit shown working, the documentation, three passing runs).
+- **Done** when T012's three runs pass and T014 is committed. Merging into `develop` waits for the operator's word, then `/speckit-converge`.
