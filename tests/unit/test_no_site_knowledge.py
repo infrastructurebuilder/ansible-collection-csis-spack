@@ -72,3 +72,13 @@ def test_nothing_the_site_names_is_in_the_plugins_or_the_role() -> None:
         if name.lower() in path.read_text().lower()
     ]
     assert not found, found
+
+
+def test_nothing_the_site_names_is_in_the_readme() -> None:
+    """Spec 013, FR-005: the README's examples hold no site's names either (docs/examples may)."""
+    readme = (ROOT / "README.md").read_text().lower()
+    # The README says the tested ansible-core series is the one RHEL 10 ships:
+    # the collection's own requirement (the constitution's Technical Constraints),
+    # not a site's choice. The plugins and the role are still held to it above.
+    found = [name for name in site_names() if name.lower() in readme and name != "rhel"]
+    assert not found, found

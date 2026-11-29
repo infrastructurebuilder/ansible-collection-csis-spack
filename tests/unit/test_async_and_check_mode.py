@@ -40,13 +40,27 @@ def test_the_notes_say_why_and_give_the_form() -> None:
     assert FORM_POLL.strip('"') in notes
 
 
-def test_no_example_gives_async_as_a_plain_number() -> None:
-    _documentation, examples = documentation_of("spack_env")
-    texts = {"spack_env EXAMPLES": examples, "README.md": (ROOT / "README.md").read_text()}
+def every_example() -> dict[str, str]:
+    """Every text a site copies a task from (spec 013, FR-003(b)).
+
+    Each module's EXAMPLES, every file under docs/examples, and both READMEs.
+    """
+    texts = {}
+    for path in sorted((ROOT / "plugins" / "modules").glob("*.py")):
+        texts[f"{path.stem} EXAMPLES"] = documentation_of(path.stem)[1]
+    for path in sorted((ROOT / "docs" / "examples").glob("*.yml")):
+        texts[str(path.relative_to(ROOT))] = path.read_text()
     for name in ("README.md", "roles/setup/README.md"):
         texts[name] = (ROOT / name).read_text()
+    return texts
+
+
+def test_no_example_gives_async_as_a_plain_number() -> None:
+    texts = every_example()
+    assert len(texts) >= 9 + 8 + 2, sorted(texts)
     found = {name: LITERAL.findall(text) for name, text in texts.items() if LITERAL.search(text)}
     assert not found, found
+    _documentation, examples = documentation_of("spack_env")
     assert f"async: {FORM_ASYNC}" in examples
     assert f"poll: {FORM_POLL}" in examples
 

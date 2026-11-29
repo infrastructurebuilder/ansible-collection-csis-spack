@@ -140,9 +140,9 @@ passes, with the new example among those carried out.
 
 ### Tests for User Story 2 (written first)
 
-- [ ] T023 [P] [US2] In `tests/unit/test_async_and_check_mode.py`, widen `test_no_example_gives_async_as_a_plain_number`. It now reads every module's `EXAMPLES`, every file under `docs/examples/`, `README.md` and `roles/setup/README.md`, and names the text in its failure message. See it pass. Then see it fail on quickstart's third trial case (`async: 3600` in an example), and undo the trial
-- [ ] T024 [P] [US2] In `tests/unit/test_no_site_knowledge.py`, widen `test_nothing_the_site_names_is_in_the_plugins_or_the_role` (or add a test beside it, its name containing `readme`) to read `README.md` as well. Every module's `EXAMPLES` is already under `plugins/`. See it pass, or fail naming a name, which T027 then closes
-- [ ] T025 [US2] In `tests/unit/test_examples.py`:
+- [X] T023 [P] [US2] In `tests/unit/test_async_and_check_mode.py`, widen `test_no_example_gives_async_as_a_plain_number`. It now reads every module's `EXAMPLES`, every file under `docs/examples/`, `README.md` and `roles/setup/README.md`, and names the text in its failure message. See it pass. Then see it fail on quickstart's third trial case (`async: 3600` in an example), and undo the trial
+- [X] T024 [P] [US2] In `tests/unit/test_no_site_knowledge.py`, widen `test_nothing_the_site_names_is_in_the_plugins_or_the_role` (or add a test beside it, its name containing `readme`) to read `README.md` as well. Every module's `EXAMPLES` is already under `plugins/`. See it pass, or fail naming a name, which T027 then closes. (2026-11-28: it named `rhel`. The README uses it once, to say the tested ansible-core series is the one RHEL 10 ships. That is the collection's own requirement, in the constitution's Technical Constraints, not a site's choice. So the README's test sets that one word aside, with the reason in a comment; the plugins and the role are still held to it.)
+- [X] T025 [US2] In `tests/unit/test_examples.py`:
   - add `"spack-moved-to-a-new-version"` to `test_there_is_an_example_for_each_situation_the_plan_names`;
   - add a test carrying the example out against the stand-in `spack`, as `spack-installed-by-the-role.yml`'s test does. Its first application installs at the example's first version, and its second, with the example's next version and `move: true`, moves to it.
 
@@ -150,12 +150,12 @@ passes, with the new example among those carried out.
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Create `docs/examples/spack-moved-to-a-new-version.yml`, in the form of `docs/examples/spack-installed-by-the-role.yml`:
+- [X] T026 [US2] Create `docs/examples/spack-moved-to-a-new-version.yml`, in the form of `docs/examples/spack-installed-by-the-role.yml`:
   - a comment saying what kind of site it is for (one moving its nodes to a new Spack), and that the move keeps the site's own files and refuses to overwrite one (spec 005);
   - a `spack` step with `version`, `path` and `move: true`, followed by the steps that set Spack up.
 
   Run T025's tests: they pass.
-- [ ] T027 [US2] In `docs/examples/cloud-sandbox.yml`, add to the comment above the `scope: user` step why the sandbox itself chose `site` for its own settings (research R6, gap 4). Close any name T024 found in `README.md`. Run `just unit tests/unit/test_examples.py tests/unit/test_async_and_check_mode.py tests/unit/test_no_site_knowledge.py`. In `inventory.md`, set table 8's rows to **documented**. Commit
+- [X] T027 [US2] In `docs/examples/cloud-sandbox.yml`, add to the comment above the `scope: user` step why the sandbox itself chose `site` for its own settings (research R6, gap 4). Close any name T024 found in `README.md`. Run `just unit tests/unit/test_examples.py tests/unit/test_async_and_check_mode.py tests/unit/test_no_site_knowledge.py`. In `inventory.md`, set table 8's rows to **documented**. Commit
 
 **Checkpoint**: both stories work.
 

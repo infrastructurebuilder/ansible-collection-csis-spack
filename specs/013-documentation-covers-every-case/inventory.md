@@ -9,7 +9,7 @@ the case (FR-002) and what holds it (FR-003): a test in
 or the review list,
 [checklists/documentation-review.md](checklists/documentation-review.md).
 
-**State: open: 4 gaps** (2026-11-28).
+**State: complete** (2026-11-28).
 
 ## 1. Options, per module
 
@@ -241,8 +241,8 @@ A failure whose message is another program's (`msg=str(error)`, Spack's or git's
 | compilers that are not wanted | site | `docs/examples/unwanted-compilers.yml` | `tests/unit/test_examples.py` | documented |
 | a site mirror with a key | site | `docs/examples/site-mirror-with-key.yml` | `tests/unit/test_examples.py` | documented |
 | Spack installed by the role | site | `docs/examples/spack-installed-by-the-role.yml` | `tests/unit/test_examples.py` | documented |
-| a Spack moved to a new version | site | `docs/examples/spack-moved-to-a-new-version.yml` (T026) | `tests/unit/test_examples.py` | gap |
-| the Cloud Sandbox, a real site | site | `docs/examples/cloud-sandbox.yml` | `tests/unit/test_examples.py`, `tests/unit/test_no_site_knowledge.py` | gap |
+| a Spack moved to a new version | site | `docs/examples/spack-moved-to-a-new-version.yml` (T026) | `tests/unit/test_examples.py` | documented |
+| the Cloud Sandbox, a real site | site | `docs/examples/cloud-sandbox.yml` | `tests/unit/test_examples.py`, `tests/unit/test_no_site_knowledge.py` | documented |
 
 ## 9. Including the role, and the gaps found before
 
@@ -250,8 +250,8 @@ A failure whose message is another program's (`msg=str(error)`, Spack's or git's
 | --- | --- | --- | --- | --- |
 | under `--tags`: `include_role` with `apply`, or `import_role` | behaviour | `roles/setup/README.md`, "Including it from a play" | `tests/unit/test_setup_role.py` (`test_under_tags_*`) | documented |
 | with `apply: become` | behaviour | `roles/setup/README.md`, "Including it from a play" | `test_included_with_apply_what_apply_gives_reaches_every_step` | documented |
-| every example in the `async` form (spec, gap 1) | behaviour | every `EXAMPLES`, `docs/examples/`, both READMEs | `tests/unit/test_async_and_check_mode.py` (T023) | gap |
-| no site's names in the README (gap 2) | behaviour | `README.md` | `tests/unit/test_no_site_knowledge.py` (T024) | gap |
+| every example in the `async` form (spec, gap 1) | behaviour | every `EXAMPLES`, `docs/examples/`, both READMEs | `tests/unit/test_async_and_check_mode.py` (T023) | documented |
+| no site's names in the README (gap 2) | behaviour | `README.md` | `tests/unit/test_no_site_knowledge.py` (T024) | documented |
 | a missing module root regenerates (gap 5) | behaviour | `README.md`, "Building an environment" (T021) | review | documented |
 | `ansible-doc` on every plugin (gap 6) | interface | every module's and filter's documentation | galaxy-importer, in `just full-test` (the operator's decision 2) | documented |
 
