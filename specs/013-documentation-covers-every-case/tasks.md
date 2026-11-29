@@ -35,7 +35,7 @@ word; this spec cuts no release.
 
 ## Phase 1: Setup
 
-- [ ] T001 On `feature/documentation-covers-every-case`, run `just test` at the repository root and see it pass, so that later failures are the new tests'
+- [X] T001 On `feature/documentation-covers-every-case`, run `just test` at the repository root and see it pass, so that later failures are the new tests' (2026-11-28: passed, 370 tests; ticked late, at converge, 2026-11-29)
 
 ---
 
