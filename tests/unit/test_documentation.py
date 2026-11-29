@@ -67,7 +67,11 @@ def result_keys(source: str) -> set[str]:
             if isinstance(value, ast.Call) and getattr(value.func, "id", "") == "dict":
                 keys |= {keyword.arg for keyword in value.keywords if keyword.arg}
             elif isinstance(value, ast.Dict):
-                keys |= {key.value for key in value.keys if isinstance(key, ast.Constant)}
+                keys |= {
+                    key.value
+                    for key in value.keys
+                    if isinstance(key, ast.Constant) and isinstance(key.value, str)
+                }
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if (
@@ -75,6 +79,7 @@ def result_keys(source: str) -> set[str]:
                     and isinstance(target.value, ast.Name)
                     and target.value.id == "result"
                     and isinstance(target.slice, ast.Constant)
+                    and isinstance(target.slice.value, str)
                 ):
                     keys.add(target.slice.value)
         if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "exit_json":
