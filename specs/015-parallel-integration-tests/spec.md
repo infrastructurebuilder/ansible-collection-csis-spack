@@ -10,6 +10,17 @@
 so long and whether some of it can run in parallel: "parallelize the
 integration tests by Spack version".
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: When an integration test hangs, should that test alone fail, by name,
+  after a time limit of its own, rather than the whole run being killed
+  when its overall limit runs out? → A: Yes. Each integration test gets its
+  own time limit, 20 minutes, several times the longest test seen (about 4
+  minutes on 2026-11-28). A test that passes it fails by name and version,
+  and the run goes on.
+
 ## Context
 
 `just full-test` takes about 70 minutes. Almost all of it is the
@@ -107,7 +118,8 @@ this spec documents; they run in order, as today.
   solver bootstrapped, the first time. Doing that for three versions at
   once must not make them fight over a shared cache.
 - **A hang** (seen once on 2026-11-28, a test that did not finish): the
-  run's time limit still ends it, and the test that hung is named.
+  test fails after its own time limit (FR-008), named with its version, and
+  the other tests carry on. The run's overall limit stays as a last resort.
 - **The integration tests' own count**: a version added or removed later
   changes the number of groups, not the way they are formed.
 
@@ -129,7 +141,10 @@ this spec documents; they run in order, as today.
   one at a time.
 - **FR-007**: The `Justfile`'s comments and the README's "Working on it"
   MUST say how long the run takes, that it runs in parallel by version,
-  and how to run it one at a time.
+  how to run it one at a time, and each test's time limit.
+- **FR-008**: Each integration test MUST have a time limit of its own, 20
+  minutes. A test that passes it MUST fail, named with its version, and the
+  other tests MUST go on.
 
 ### Key Entities
 
