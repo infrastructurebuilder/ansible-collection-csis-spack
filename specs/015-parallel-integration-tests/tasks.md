@@ -61,10 +61,10 @@ runs one version's tests only.
 
 ### Tests (written first; they must fail)
 
-- [ ] T004 [US1] Create `tests/unit/test_integration_groups.py`. It imports `tests/integration/conftest.py` by path (`importlib.util.spec_from_file_location`), and holds:
+- [ ] T004 [US1] Create `tests/unit/test_integration_groups.py`. It puts `tests/integration` on `sys.path` (for `real_spack`, which the conftest imports), imports `tests/integration/conftest.py` by path (`importlib.util.spec_from_file_location`), and holds:
   - **The groups:** `group_of(params)`, given `{"spack_version": "v1.1.0"}`, gives `"v1.1.0"`; given `{}`, gives `real_spack.SPACK_VERSION`, the pin (FR-003, as amended).
-  - **Every test has one:** every integration test, collected with `pytest --collect-only -q -m integration tests/integration` through `subprocess`, gets a group under `group_of`, and the groups are exactly `SPACK_VERSIONS`.
-  - **Clones on the controller only:** `clone_on_controller(config, make)` calls `make(version)` once for each version when `config` has no `workerinput`, and not at all when it has one (research R4).
+  - **Every test has its mark:** the integration tests are collected in-process (`pytest.main(["--collect-only", "-q", "-m", "integration", "tests/integration"], plugins=[collector])`, where `collector` keeps the items in `pytest_collection_finish`). Each item has exactly one `xdist_group` mark, the marks' names are exactly `SPACK_VERSIONS`, and the three tests with no version are under the pin.
+  - **Clones on the controller only, and never for a collection:** `clone_on_controller(config, make)` calls `make(version)` once for each version when `config` has no `workerinput` and is not collecting only. It does not call it at all when `config` has a `workerinput`, or when `config.option.collectonly` is true (research R4; analysis U1). So the collection above, run inside `just test`, clones nothing and needs no network.
 
   Run `just unit tests/unit/test_integration_groups.py` and see it fail, because `tests/integration/conftest.py` does not exist.
 
@@ -73,12 +73,12 @@ runs one version's tests only.
 - [ ] T005 [US1] Create `tests/integration/conftest.py`, with a docstring citing spec 015:
   - **`group_of(params)`:** the `spack_version` parameter, or the pin's when there is none.
   - **`pytest_collection_modifyitems(items)`:** adds `pytest.mark.xdist_group(name=group_of(getattr(item, "callspec", None) and item.callspec.params or {}))` to each item.
-  - **`clone_on_controller(config, make)`:** as T004 says.
+  - **`clone_on_controller(config, make)`:** as T004 says. Nothing on a worker, nothing under `--collect-only`.
   - **`pytest_configure(config)`:** calls `clone_on_controller(config, real_spack_env)`.
 
   Run T004's test: it passes. Run `just integration -k yes_to_all_help` (a quick test on each version): it passes as before, still serially.
 - [ ] T006 [US1] In the `Justfile`, the `integration` recipe: `uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"` (plan, "The `Justfile`"). Run `just integration -k yes_to_all_help -v`, and see three workers, each with one version's test
-- [ ] T007 [US1] Run `time /usr/local/bin/timeout 6000 just integration -v`. Record against this task the wall time, its share of T002's (SC-001: at most 45%), the count (36 passed, SC-003), and the versions each worker ran, read from the `[gwN]` lines (FR-002, FR-003: one group per worker; the three version-less tests on the pin's). Commit Phases 3's changes
+- [ ] T007 [US1] Run `time /usr/local/bin/timeout 6000 just integration -v`. Record against this task the wall time, its share of T002's (SC-001: at most 45%), the count (36 passed, SC-003), and the versions each worker ran, read from the `[gwN]` lines (FR-002, FR-003: one group per worker; the three version-less tests on the pin's). Commit Phase 3's changes
 
 **Checkpoint**: User Stories 1 and 2 work: in parallel by version, the same tests, no group split.
 
@@ -95,7 +95,7 @@ runs one version's tests only.
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [ ] T009 A hang fails one test, not the run (FR-008), shown by a trial that is not committed. Put `time.sleep(30)` at the start of `test_the_yes_to_all_help_check_reads_the_real_spacks_help`, and run `just integration -k yes_to_all_help --timeout 10`; a later `--timeout` overrides the recipe's. Each version's test fails with "Timeout", named with its version, and the run ends normally. Undo the trial, check `git diff` is empty for the test file, and record the result against this task
-- [ ] T010 [P] The `Justfile`'s comment above `integration`, and `README.md`'s "Working on it", as [contracts/justfile.md](contracts/justfile.md) says (FR-007): three groups by Spack version at once, T007's time and `full-test`'s, `-n 0` to run them one at a time, and the 20-minute limit per test
+- [ ] T010 [P] The `Justfile`'s comment above `integration`, and `README.md`'s "Working on it", as [contracts/justfile.md](contracts/justfile.md) says (FR-007): three groups by Spack version at once, T007's time and `full-test`'s, `-n 0` to run them one at a time, and the 20-minute limit per test. The `Justfile`'s comment also says that `-n 3` is the number of Spack versions (`SPACK_VERSIONS` in `tests/integration/real_spack.py`), to change with it (analysis I1)
 - [ ] T011 Run `just test`
 - [ ] T012 Run `just full-test` three times in a row on the unchanged tree, each with `time /usr/local/bin/timeout 6000`. Each passes, with 36 integration tests (SC-002). Record the three times against this task
 - [ ] T013 Check every FR-001–FR-008 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (fewer cores, the first run on a machine, a hang, a version added later) and [quickstart.md](quickstart.md)'s scenarios against a task above; add any missing. The first run on a machine is held by T004's controller-only test; fewer cores, by `-n 3` being the number of groups, not of cores
