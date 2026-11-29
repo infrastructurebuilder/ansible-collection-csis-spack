@@ -216,9 +216,9 @@ T010, T021 README.md (one after the other)
 
 ## Phase 6: Convergence
 
-- [ ] T036 In `tests/unit/test_documentation.py`, find a failure message held in a variable, per FR-003(c) and SC-002 (partial).
+- [X] T036 In `tests/unit/test_documentation.py`, find a failure message held in a variable, per FR-003(c) and SC-002 (partial).
   - **The gap:** `plugins/module_utils/spack.py:386` raises `SpackError(message)`, where `message` is Spack's "… failed (exit …):" or, in its place, Spack 1.1's "has no configuration scope … until its directory exists". The test skips both, as if passed on.
   - **The fix:** resolve a `Name` to the string expressions assigned to it in the same function, each counted as a failure of its own. Then quote the scope message's words in `README.md`'s "When a task fails".
   - **The role:** have `role_failures` walk the tasks inside `block`, `rescue` and `always` too.
-  - **Check:** run `just unit tests/unit/test_documentation.py`, and see it fail before the README quotes the words and pass after.
-- [ ] T037 In `tests/unit/test_documentation.py`, a test that each message quoted after `fails with "` in a module's `DOCUMENTATION` holds the words of one of that module's own failures (or the shared runner's), so documentation of a failure the code no longer has fails the tests, per the spec's edge case "Documentation that describes a case the code no longer has" (partial). Seen to fail on a trial note naming a message no module raises, then undone
+  - **Check:** run `just unit tests/unit/test_documentation.py`, and see it fail before the README quotes the words and pass after. (2026-11-28: it failed for `spack.py:376` and `spack.py:380`. The scope message's words are now quoted in the README. "failed (exit …):" is held by review in the inventory, which is complete again. 91 tests pass.)
+- [X] T037 In `tests/unit/test_documentation.py`, a test that each message quoted after `fails with "` in a module's `DOCUMENTATION` holds the words of one of that module's own failures (or the shared runner's), so documentation of a failure the code no longer has fails the tests, per the spec's edge case "Documentation that describes a case the code no longer has" (partial). Seen to fail on a trial note naming a message no module raises, then undone (2026-11-28: failed on a trial note in `spack_mirror`, then undone.)

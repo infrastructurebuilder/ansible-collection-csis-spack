@@ -179,10 +179,13 @@ message: the command that was run, its exit code, and the end of what it
 printed ("… failed (exit …):"). That is where to look first.
 
 On Spack 1.1, a configuration scope whose directory does not exist yet is
-left out, and a task writing to it fails with a message saying which
-directory to make (`~/.spack` or `SPACK_USER_CONFIG_PATH` for `user`,
-`/etc/spack` or `SPACK_SYSTEM_CONFIG_PATH` for `system`). Spack 1.0 and 1.2
-make it on the first write.
+left out, and a task writing to it fails with "Spack … has no configuration
+scope … until its directory exists: the user and system scopes are
+optional, and Spack 1.1 leaves one out while its directory (~/.spack or
+SPACK_USER_CONFIG_PATH for user, /etc/spack or SPACK_SYSTEM_CONFIG_PATH for
+system) is missing. Make the directory, then run again.", followed by
+Spack's own message. Spack 1.0 and 1.2 make the directory on the first
+write.
 
 The other failures of the Spack runner the modules share:
 
