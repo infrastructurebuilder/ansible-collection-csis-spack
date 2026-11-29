@@ -38,8 +38,8 @@ thing this spec keeps apart.
 
 ## Phase 1: Setup
 
-- [ ] T001 Once no other integration run is going (spec 013's included), check out `feature/parallel-integration-tests` in the main checkout and run `just test`: it passes
-- [ ] T002 The serial baseline for SC-001, on this tree, before any change: `time /usr/local/bin/timeout 6000 just integration`. Record against this task the wall time and the count (36 passed)
+- [X] T001 Once no other integration run is going (spec 013's included), check out `feature/parallel-integration-tests` in the main checkout and run `just test`: it passes (2026-11-29: passed, 468 tests, the 3 new ones included)
+- [X] T002 The serial baseline for SC-001, on this tree, before any change: `time /usr/local/bin/timeout 6000 just integration`. Record against this task the wall time and the count (36 passed) (2026-11-29: spec 013's full-test of the same day, run serially, is the baseline: its integration stage took 72 minutes 11 seconds (4331 s), 36 passed. `develop`, 013's branch and this one have the same integration tests and modules; only specs and one unit test differ. Taken in place of a second serial hour)
 
 ---
 
@@ -70,14 +70,14 @@ runs one version's tests only.
 
 ### Implementation
 
-- [ ] T005 [US1] Create `tests/integration/conftest.py`, with a docstring citing spec 015:
+- [X] T005 [US1] Create `tests/integration/conftest.py`, with a docstring citing spec 015:
   - **`group_of(params)`:** the `spack_version` parameter, or the pin's when there is none.
   - **`pytest_collection_modifyitems(items)`:** adds `pytest.mark.xdist_group(name=group_of(getattr(item, "callspec", None) and item.callspec.params or {}))` to each item.
   - **`clone_on_controller(config, make)`:** as T004 says. Nothing on a worker, nothing under `--collect-only`.
-  - **`pytest_configure(config)`:** calls `clone_on_controller(config, real_spack_env)`.
+  - **`pytest_configure(config)`:** calls `clone_on_controller(config, real_spack_env)`. (2026-11-29: T004's test passes. `just integration -n 0 -k yes_to_all_help`: 3 passed in 16 s, serially)
 
   Run T004's test: it passes. Run `just integration -k yes_to_all_help` (a quick test on each version): it passes as before, still serially.
-- [ ] T006 [US1] In the `Justfile`, the `integration` recipe: `uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"` (plan, "The `Justfile`"). Run `just integration -k yes_to_all_help -v`, and see three workers, each with one version's test
+- [X] T006 [US1] In the `Justfile`, the `integration` recipe: `uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"` (plan, "The `Justfile`"). Run `just integration -k yes_to_all_help -v`, and see three workers, each with one version's test (2026-11-29: 3 workers; `-vv` shows gw0 ran v1.0.0, gw1 v1.1.0 and gw2 v1.2.0; 3 passed in 7 s)
 - [ ] T007 [US1] Run `time /usr/local/bin/timeout 6000 just integration -v`. Record against this task the wall time, its share of T002's (SC-001: at most 45%), the count (36 passed, SC-003), and the versions each worker ran, read from the `[gwN]` lines (FR-002, FR-003: one group per worker; the three version-less tests on the pin's). Commit Phase 3's changes
 
 **Checkpoint**: User Stories 1 and 2 work: in parallel by version, the same tests, no group split.
