@@ -97,6 +97,18 @@ notes:
     (the user scope, C(~/.spack), or the system scope, C(/etc/spack)) cannot
     be written to; Spack 1.1 leaves it out. The module fails and says so;
     make the directory first. Spack 1.0 and 1.2 make it on the first write.
+  - 'The task fails with "externals must be true, false or a list of package
+    names; got" for any other value of externals.'
+  - 'The task fails with "nothing to look for: set compilers, externals, or
+    both" when both compilers and externals are off.'
+  - 'The task fails with "not registered after detection: …. Spack looks on
+    PATH and in the environment the task runs in; if these are only visible
+    with something loaded, give the task that environment" when require names
+    something detection did not register ("not registered after detection").
+    Give the task the environment in which those are visible.'
+  - 'When Spack itself fails, the task fails with Spack''s own message and the
+    end of what it printed. The README''s section "When a task fails" lists
+    the failures of the Spack runner the modules share, with what to do.'
 """
 
 EXAMPLES = r"""

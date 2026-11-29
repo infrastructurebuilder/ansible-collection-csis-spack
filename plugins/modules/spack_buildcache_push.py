@@ -98,6 +98,14 @@ options:
     default: false
 notes:
   - Supports check mode.
+  - 'The task fails with "force must be true, false or once; got" for any
+    other value of force.'
+  - 'The task fails with "is not a Spack environment: it has no spack.yaml"
+    when the path given is not the directory of a Spack environment, which
+    holds its spack.yaml. Name the environment''s directory.'
+  - 'When Spack itself fails, the task fails with Spack''s own message and the
+    end of what it printed. The README''s section "When a task fails" lists
+    the failures of the Spack runner the modules share, with what to do.'
 """
 
 EXAMPLES = r"""

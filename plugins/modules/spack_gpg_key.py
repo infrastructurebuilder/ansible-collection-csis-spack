@@ -75,6 +75,23 @@ options:
     version_added: 0.0.3
 notes:
   - Supports check mode, within the limits described above.
+  - 'The task fails with "there is no key file" when key names a local file
+    that does not exist.'
+  - 'The task fails with "give key, or from_mirrors=true, or both" when
+    neither key nor from_mirrors is given.'
+  - 'The task fails with "fingerprint must be 40 hexadecimal digits" when
+    fingerprint is anything else. Give the key''s full fingerprint.'
+  - 'The task fails with "holds no OpenPGP public key" when key names a file
+    or address with no public key in it.'
+  - 'The task fails with "holds the key …, not" when key holds a key other
+    than the fingerprint given. Check which key the file or address really
+    holds.'
+  - 'The task fails with "Spack does not trust … afterwards" when, after
+    trusting, Spack''s own list does not show the key. Report it, with the
+    key.'
+  - 'When Spack itself fails, the task fails with Spack''s own message and the
+    end of what it printed. The README''s section "When a task fails" lists
+    the failures of the Spack runner the modules share, with what to do.'
 """
 
 EXAMPLES = r"""

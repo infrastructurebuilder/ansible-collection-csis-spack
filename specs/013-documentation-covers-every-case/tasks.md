@@ -105,25 +105,25 @@ case.
 
 ### Implementation for User Story 1
 
-- [ ] T010 [P] [US1] In `README.md`, add a section "## When a task fails" after "## What it holds". It says that a task fails with Spack's or git's own message when Spack or git fails, and that the end of what Spack printed is in the message. Then it names, in their own words, each `SpackError` of `plugins/module_utils/spack.py`:
+- [X] T010 [P] [US1] In `README.md`, add a section "## When a task fails" after "## What it holds". It says that a task fails with Spack's or git's own message when Spack or git fails, and that the end of what Spack printed is in the message. Then it names, in their own words, each `SpackError` of `plugins/module_utils/spack.py`:
   - Spack older than 1.0;
   - a configuration scope with no directory on Spack 1.1, with the directory to make;
   - a command that failed, with its exit code;
   - and any others T008 finds there.
 
   Say, for each, what a site does.
-- [ ] T011 [P] [US1] In `plugins/modules/shell_environment.py`'s `DOCUMENTATION`, a note naming each of its own failures in their words, with what a site does
-- [ ] T012 [P] [US1] The same for `plugins/modules/spack_buildcache_push.py`, and the note that a failure of Spack's is passed on with its message (`README.md`, "When a task fails")
-- [ ] T013 [P] [US1] The same for `plugins/modules/spack_checkout.py`: each `CheckoutError` and `fail_json` not yet in its notes, and the note that git's message is passed on
-- [ ] T014 [P] [US1] The same for `plugins/modules/spack_command.py`
-- [ ] T015 [P] [US1] The same for `plugins/modules/spack_config.py`, and a note for Spack 1.1's scope directory (research R4): on Spack 1.1, a scope whose directory does not exist is left out, so the task fails and says which directory to make; Spack 1.0 and 1.2 make it on the first write
-- [ ] T016 [P] [US1] The same for `plugins/modules/spack_detect.py`
-- [ ] T017 [P] [US1] The same for `plugins/modules/spack_env.py`
-- [ ] T018 [P] [US1] The same for `plugins/modules/spack_gpg_key.py`
-- [ ] T019 [P] [US1] The same for `plugins/modules/spack_mirror.py`
-- [ ] T020 [US1] In `roles/setup/README.md`, "What it does with the list": each refusal of `plugins/filter/setup_problems.py` in its own words, with what to do, and each `ansible.builtin.fail` of the role's tasks. In every module that runs Spack, check that T011–T019 left a note saying Spack's message is passed on
-- [ ] T021 [US1] (after T010, the same file) In `README.md`, "Building an environment": add a missing module root to the reasons `spack_env` regenerates module files (research R6, gap 5), in the words of `refresh_modules`' own documentation
-- [ ] T022 [US1] Close every row of `inventory.md`'s tables 1–7 that is still **gap** after T010–T021, in the document a site reads first: check mode and repeat runs (table 6) and version differences (table 7) included. Then run `just unit tests/unit/test_documentation.py`: every test passes. In `inventory.md`, set each row closed by T010–T021 to **documented**, naming the section. Commit, with `tests/unit/test_documentation.py`
+- [X] T011 [P] [US1] In `plugins/modules/shell_environment.py`'s `DOCUMENTATION`, a note naming each of its own failures in their words, with what a site does
+- [X] T012 [P] [US1] The same for `plugins/modules/spack_buildcache_push.py`, and the note that a failure of Spack's is passed on with its message (`README.md`, "When a task fails")
+- [X] T013 [P] [US1] The same for `plugins/modules/spack_checkout.py`: each `CheckoutError` and `fail_json` not yet in its notes, and the note that git's message is passed on
+- [X] T014 [P] [US1] The same for `plugins/modules/spack_command.py`
+- [X] T015 [P] [US1] The same for `plugins/modules/spack_config.py`, and a note for Spack 1.1's scope directory (research R4): on Spack 1.1, a scope whose directory does not exist is left out, so the task fails and says which directory to make; Spack 1.0 and 1.2 make it on the first write
+- [X] T016 [P] [US1] The same for `plugins/modules/spack_detect.py`
+- [X] T017 [P] [US1] The same for `plugins/modules/spack_env.py`
+- [X] T018 [P] [US1] The same for `plugins/modules/spack_gpg_key.py`
+- [X] T019 [P] [US1] The same for `plugins/modules/spack_mirror.py`
+- [X] T020 [US1] In `roles/setup/README.md`, "What it does with the list": each refusal of `plugins/filter/setup_problems.py` in its own words, with what to do, and each `ansible.builtin.fail` of the role's tasks. In every module that runs Spack, check that T011–T019 left a note saying Spack's message is passed on
+- [X] T021 [US1] (after T010, the same file) In `README.md`, "Building an environment": add a missing module root to the reasons `spack_env` regenerates module files (research R6, gap 5), in the words of `refresh_modules`' own documentation
+- [X] T022 [US1] Close every row of `inventory.md`'s tables 1–7 that is still **gap** after T010–T021, in the document a site reads first: check mode and repeat runs (table 6) and version differences (table 7) included. Then run `just unit tests/unit/test_documentation.py`: every test passes. (2026-11-28. No table 1–7 row was left a gap after T010–T021: table 6's one suspected gap, `shell_environment`, already says it "never reports a change". The 79 tests pass. Each module's notes quote its own failures, written from the test's own words so the two match. `spack_checkout` and every module that runs Spack say the other program's message is passed on, and `spack_config` has Spack 1.1's scope directory. The README has "When a task fails", and the role's README lists each refusal.) In `inventory.md`, set each row closed by T010–T021 to **documented**, naming the section. Commit, with `tests/unit/test_documentation.py`
 
 **Checkpoint**: User Story 1 works: every case of tables 1–7 is documented, and held by a test or the review list.
 

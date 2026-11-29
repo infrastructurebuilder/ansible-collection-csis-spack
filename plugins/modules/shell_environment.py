@@ -39,6 +39,13 @@ options:
     default: /bin/bash
 notes:
   - Supports check mode, by running in it.
+  - 'The task fails with "the shell lines failed (exit …)" when the shell
+    lines exit with a status other than 0; their output is in the result''s
+    stdout and stderr. Correct the lines and run again.'
+  - 'The task fails with "could not read the environment the shell lines left"
+    when the module cannot read the environment after the lines, for example
+    because they end the shell themselves; the output is in stdout and
+    stderr.'
 """
 
 EXAMPLES = r"""
