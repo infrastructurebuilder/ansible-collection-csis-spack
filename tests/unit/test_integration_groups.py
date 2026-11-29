@@ -1,12 +1,11 @@
 """The integration tests run in three groups at once, one per Spack version (spec 015).
 
-tests/integration/conftest.py gives each integration test an xdist_group
-mark: its Spack version, or the pin's for a test that takes none (they use
-the pin's Spack, caches and configuration). pytest-xdist's --dist loadgroup
-then runs each group in order on a worker of its own. The conftest also
-makes every Spack clone before the workers start, in the controlling
-process only, and never for a collection, so that this test needs no
-network.
+tests/integration/conftest.py gives pytest-xdist a scheduler whose scope of
+a test is its Spack version, read from the test's id, or the pin's for a
+test that takes none (they use the pin's Spack, caches and configuration).
+Each scope runs in order on a worker of its own. The conftest also makes
+every Spack clone before the workers start, in the controlling process
+only, and never for a collection, so that this test needs no network.
 """
 
 from __future__ import annotations
@@ -41,16 +40,12 @@ import pytest
 
 class Collector:
     def pytest_collection_finish(self, session):
-        self.marks = {
-            item.nodeid: [mark.kwargs.get("name") or (mark.args[0] if mark.args else None)
-                          for mark in item.iter_markers("xdist_group")]
-            for item in session.items
-        }
+        self.ids = [item.nodeid for item in session.items]
 
 collector = Collector()
 arguments = ["--collect-only", "-q", "-p", "no:cacheprovider", "-m", "integration", "tests/integration"]
 code = pytest.main(arguments, plugins=[collector])
-print("MARKS " + json.dumps(collector.marks))
+print("IDS " + json.dumps(collector.ids))
 sys.exit(int(code))
 """
 
@@ -61,24 +56,32 @@ def conftest() -> Any:
 
 def test_a_tests_group_is_its_spack_version_or_the_pins() -> None:
     group_of = conftest().group_of
-    assert group_of({"spack_version": "v1.1.0"}) == "v1.1.0"
-    assert group_of({}) == real_spack.SPACK_VERSION
+    assert group_of("tests/integration/test_real_spack.py::test_x[v1.1.0]") == "v1.1.0"
+    assert group_of("tests/integration/test_real_spack.py::test_x") == real_spack.SPACK_VERSION
 
 
-def test_every_integration_test_has_its_groups_mark() -> None:
+def test_the_scheduler_splits_by_version() -> None:
+    module = conftest()
+    assert issubclass(module.ByVersion, module.LoadScopeScheduling)
+    split = module.ByVersion._split_scope
+    assert split(None, "tests/integration/test_real_setup.py::test_y[v1.0.0]") == "v1.0.0"
+    assert split(None, "tests/integration/test_real_spack.py::test_move") == real_spack.SPACK_VERSION
+
+
+def test_every_integration_test_falls_in_a_versions_group() -> None:
     found = subprocess.run(
         [sys.executable, "-c", COLLECT], cwd=ROOT, capture_output=True, text=True, check=False
     )
-    line = next((row for row in found.stdout.splitlines() if row.startswith("MARKS ")), None)
+    line = next((row for row in found.stdout.splitlines() if row.startswith("IDS ")), None)
     assert line, found.stdout + found.stderr
-    marks = json.loads(line[len("MARKS ") :])
-    assert len(marks) >= 30, sorted(marks)
-    assert all(len(names) == 1 for names in marks.values()), {k: v for k, v in marks.items() if len(v) != 1}
-    groups = {names[0] for names in marks.values()}
-    assert groups == set(real_spack.SPACK_VERSIONS), groups
-    versionless = [nodeid for nodeid in marks if "[" not in nodeid]
+    ids = json.loads(line[len("IDS ") :])
+    assert len(ids) >= 30, ids
+    group_of = conftest().group_of
+    groups = {nodeid: group_of(nodeid) for nodeid in ids}
+    assert set(groups.values()) == set(real_spack.SPACK_VERSIONS), groups
+    versionless = [nodeid for nodeid in ids if "[" not in nodeid]
     assert len(versionless) == 3, versionless
-    assert {marks[nodeid][0] for nodeid in versionless} == {real_spack.SPACK_VERSION}
+    assert {groups[nodeid] for nodeid in versionless} == {real_spack.SPACK_VERSION}
 
 
 def test_the_clones_are_made_on_the_controller_only_and_never_for_a_collection() -> None:

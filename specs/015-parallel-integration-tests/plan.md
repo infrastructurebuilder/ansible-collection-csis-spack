@@ -103,9 +103,11 @@ they use". **Proposed: yes, and the spec amended so.**
 
 ### `tests/integration/conftest.py` (new)
 
-- **`pytest_collection_modifyitems`:** add `pytest.mark.xdist_group(name=<version>)`
-  to each item, where the version is `item.callspec.params["spack_version"]`
-  if it has one, or `SPACK_VERSION` (the pin) if not.
+- **The groups** (changed while implementing, research R2b): a scheduler,
+  `ByVersion`, returned from pytest-xdist's `pytest_xdist_make_scheduler`
+  hook, whose scope of a test is the Spack version in its id, or the pin's.
+  (The plan first used `xdist_group` marks with `--dist loadgroup`, which
+  pytest 9 breaks.)
 - **`pytest_configure`:** in the controlling process only (no `workerinput`
   on `config`), call `real_spack_env(version)` for each of
   `SPACK_VERSIONS`, so every clone exists before a worker asks for one
@@ -115,7 +117,7 @@ they use". **Proposed: yes, and the spec amended so.**
 
 ```text
 integration *args: tree
-    uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"
+    uv run pytest -q -m integration tests/integration -n 3 --dist loadscope --timeout 1200 "$@"
 ```
 
 A later `-n 0` in `"$@"` overrides `-n 3`. The comment above it says what

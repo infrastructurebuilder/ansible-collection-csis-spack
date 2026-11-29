@@ -42,9 +42,31 @@ in the one process, in order, as today. A later `-n` on the command line
 overrides an earlier one, so `just integration -n 0` is the way to run them
 one at a time (FR-006).
 
-**Decision:** `just integration` runs `pytest -m integration -n 3 --dist
-loadgroup`, with each test's group its Spack version. Three workers for
-three groups, since no group can be split.
+**Decision:** `just integration` runs `pytest -m integration -n 3`, each
+test's group its Spack version. Three workers for three groups, since no
+group can be split. (How the groups reach pytest-xdist: R2b.)
+
+## R2b. `--dist loadgroup` does not group with pytest 9 (found on 2026-11-29)
+
+The first full run with `-n 3 --dist loadgroup` passed, 36 tests in 27
+minutes 41 seconds, but each worker ran tests of all three versions. The
+`xdist_group` marks were on every test, as the unit test showed. But
+pytest-xdist 3.8.0, the latest, adds a test's group to its id by setting
+`item._nodeid` (`xdist/remote.py`). pytest 9.2 builds `nodeid` from
+`item._id` and no longer reads `_nodeid`, so no test's id carried its group,
+and `loadgroup` dealt them out freely, as `load` does. Neither `tryfirst`
+nor a hook wrapper on the conftest's hook changed that.
+
+**Decision:** give pytest-xdist the groups another way, through its own
+supported hook, `pytest_xdist_make_scheduler`. The conftest returns a
+scheduler, `ByVersion`, that subclasses pytest-xdist's
+`LoadScopeScheduling` and overrides `_split_scope` (as pytest-xdist's own
+`loadgroup` and `loadfile` schedulers do), so that a test's scope is the
+Spack version in its id (`…[v1.1.0]`), or the pin's for a test with none.
+The `Justfile` runs `--dist loadscope`, the kind of scheduling it is. Run
+on the real Spack with three tests per version, each worker ran one
+version's three tests. The alternative, pytest 8, would put the project's
+pytest back a major version to keep a pytest-xdist mechanism pytest 9 dropped.
 
 ## R3. Where the version-less tests go
 

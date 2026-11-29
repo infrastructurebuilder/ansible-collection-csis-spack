@@ -69,7 +69,7 @@ full-test: test import-check
 # Only the modules and the setup role against the real Spack 1.0.0, 1.1.0 and 1.2.0 (cloned into .tmp/ once), without the rest of full-test: for seeing a new integration test fail before the change it tests. Not a substitute for test or full-test. Arguments go to pytest, to run some of them: just integration -k checkout (full-test passes none).
 [positional-arguments]
 integration *args: tree
-    uv run pytest -q -m integration tests/integration -n 3 --dist loadgroup --timeout 1200 "$@"
+    uv run pytest -q -m integration tests/integration -n 3 --dist loadscope --timeout 1200 "$@"
 
 # Build the tarball and run galaxy-importer on it, the checks Galaxy runs when a version is uploaded (ansible-doc and ansible-lint).
 import-check: build
