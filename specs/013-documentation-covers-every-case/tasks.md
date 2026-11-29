@@ -35,7 +35,7 @@ word; this spec cuts no release.
 
 ## Phase 1: Setup
 
-- [ ] T001 On `feature/documentation-covers-every-case`, run `just test` at the repository root and see it pass, so that later failures are the new tests'
+- [X] T001 On `feature/documentation-covers-every-case`, run `just test` at the repository root and see it pass, so that later failures are the new tests' (2026-11-28: passed, 370 tests; ticked late, at converge, 2026-11-29)
 
 ---
 
@@ -222,3 +222,9 @@ T010, T021 README.md (one after the other)
   - **The role:** have `role_failures` walk the tasks inside `block`, `rescue` and `always` too.
   - **Check:** run `just unit tests/unit/test_documentation.py`, and see it fail before the README quotes the words and pass after. (2026-11-28: it failed for `spack.py:376` and `spack.py:380`. The scope message's words are now quoted in the README. "failed (exit …):" is held by review in the inventory, which is complete again. 91 tests pass.)
 - [X] T037 In `tests/unit/test_documentation.py`, a test that each message quoted after `fails with "` in a module's `DOCUMENTATION` holds the words of one of that module's own failures (or the shared runner's), so documentation of a failure the code no longer has fails the tests, per the spec's edge case "Documentation that describes a case the code no longer has" (partial). Seen to fail on a trial note naming a message no module raises, then undone (2026-11-28: failed on a trial note in `spack_mirror`, then undone.)
+
+---
+
+## Phase 7: Convergence
+
+- [X] T038 In `tests/unit/test_documentation.py`, extend `test_every_failure_the_documentation_quotes_is_one_the_code_has` to `roles/setup/README.md`. Each refusal it quotes in "What it does with the list" (the list items `- "…": …`) must hold, once normalized, the words of one of `plugins/filter/setup_problems.py`'s or the role's own failures. Seen to fail on a trial item quoting a refusal the filter does not have, then undone. Per the spec's edge case "Documentation that describes a case the code no longer has" (partial). (2026-11-29: the test reads the 11 refusals the role's README quotes. It failed on a trial refusal the filter does not have, then undone. `just full-test` then passed: 465 unit and 36 integration tests.)
