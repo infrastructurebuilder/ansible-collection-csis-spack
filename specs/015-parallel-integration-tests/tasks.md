@@ -88,14 +88,14 @@ runs one version's tests only.
 
 **Goal**: a documented way to run them serially (FR-006).
 
-- [ ] T008 [US3] Run `just integration -n 0 -k yes_to_all_help -v`: the tests run in the one process, in order, with no `[gwN]` workers. Record it against this task
+- [X] T008 [US3] Run `just integration -n 0 -k yes_to_all_help -v`: the tests run in the one process, in order, with no `[gwN]` workers. Record it against this task (2026-11-29: `-n 0 -k yes_to_all_help -vv`: 3 passed in 14 s, in one process, in order, no `[gwN]`)
 
 ---
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T009 A hang fails one test, not the run (FR-008), shown by a trial that is not committed. Put `time.sleep(30)` at the start of `test_the_yes_to_all_help_check_reads_the_real_spacks_help`, and run `just integration -k yes_to_all_help --timeout 10`; a later `--timeout` overrides the recipe's. Each version's test fails with "Timeout", named with its version, and the run ends normally. Undo the trial, check `git diff` is empty for the test file, and record the result against this task
-- [ ] T010 [P] The `Justfile`'s comment above `integration`, and `README.md`'s "Working on it", as [contracts/justfile.md](contracts/justfile.md) says (FR-007): three groups by Spack version at once, T007's time and `full-test`'s, `-n 0` to run them one at a time, and the 20-minute limit per test. The `Justfile`'s comment also says that `-n 3` is the number of Spack versions (`SPACK_VERSIONS` in `tests/integration/real_spack.py`), to change with it (analysis I1)
+- [X] T009 A hang fails one test, not the run (FR-008), shown by a trial that is not committed. Put `time.sleep(30)` at the start of `test_the_yes_to_all_help_check_reads_the_real_spacks_help`, and run `just integration -k yes_to_all_help --timeout 10`; a later `--timeout` overrides the recipe's. Each version's test fails with "Timeout", named with its version, and the run ends normally. Undo the trial, check `git diff` is empty for the test file, and record the result against this task (2026-11-29: each version's test failed with "Timeout (>10.0s) from pytest-timeout", named; the run ended normally in 11 s; trial undone, `git diff` empty)
+- [X] T010 [P] The `Justfile`'s comment above `integration`, and `README.md`'s "Working on it", as [contracts/justfile.md](contracts/justfile.md) says (FR-007): three groups by Spack version at once, T007's time and `full-test`'s, `-n 0` to run them one at a time, and the 20-minute limit per test. The `Justfile`'s comment also says that `-n 3` is the number of Spack versions (`SPACK_VERSIONS` in `tests/integration/real_spack.py`), to change with it (analysis I1)
 - [ ] T011 Run `just test`
 - [ ] T012 Run `just full-test` three times in a row on the unchanged tree, each with `time /usr/local/bin/timeout 6000`. Each passes, with 36 integration tests (SC-002). Record the three times against this task
 - [ ] T013 Check every FR-001–FR-008 and SC-001–SC-003 of [spec.md](spec.md), its edge cases (fewer cores, the first run on a machine, a hang, a version added later) and [quickstart.md](quickstart.md)'s scenarios against a task above; add any missing. The first run on a machine is held by T004's controller-only test; fewer cores, by `-n 3` being the number of groups, not of cores
