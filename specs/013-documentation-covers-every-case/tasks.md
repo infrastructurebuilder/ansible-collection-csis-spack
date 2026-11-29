@@ -163,10 +163,10 @@ passes, with the new example among those carried out.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T028 Create `specs/013-documentation-covers-every-case/checklists/documentation-review.md`: the five items of [data-model.md](data-model.md), "The review list", each a checkbox. Go through each against the documentation as it now is, fix what fails, and tick it with the date
-- [ ] T029 [P] In `README.md`, "Publishing a release": a step before the release, going through `specs/013-documentation-covers-every-case/checklists/documentation-review.md` again, under a heading for that release
-- [ ] T030 [P] In `CHANGELOG.md`, the Unreleased section, "Documented": each gap closed by T010–T027, one line each (FR-004). Add `specs/013-documentation-covers-every-case` to the section's opening line
-- [ ] T031 Check `inventory.md`: no row is **gap** (SC-001). Set its state line to **complete** with the date. Record research R6's gap 6 (`ansible-doc`) as held by galaxy-importer in `just full-test` (the operator's decision 2)
+- [X] T028 Create `specs/013-documentation-covers-every-case/checklists/documentation-review.md`: the five items of [data-model.md](data-model.md), "The review list", each a checkbox. Go through each against the documentation as it now is, fix what fails, and tick it with the date
+- [X] T029 [P] In `README.md`, "Publishing a release": a step before the release, going through `specs/013-documentation-covers-every-case/checklists/documentation-review.md` again, under a heading for that release
+- [X] T030 [P] In `CHANGELOG.md`, the Unreleased section, "Documented": each gap closed by T010–T027, one line each (FR-004). Add `specs/013-documentation-covers-every-case` to the section's opening line
+- [X] T031 Check `inventory.md`: no row is **gap** (SC-001). Set its state line to **complete** with the date. Record research R6's gap 6 (`ansible-doc`) as held by galaxy-importer in `just full-test` (the operator's decision 2)
 - [ ] T032 Run `just test`
 - [ ] T033 Run `/usr/local/bin/timeout 4800 just full-test` (about 60 minutes). Fix what it finds, and run it again until it passes
 - [ ] T034 Check every FR-001–FR-005 and SC-001–SC-003 of [spec.md](spec.md), the spec's three edge cases, and the scenarios of [quickstart.md](quickstart.md), against a test or a task above; add any that are missing

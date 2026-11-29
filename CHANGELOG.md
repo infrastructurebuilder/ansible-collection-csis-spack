@@ -3,8 +3,9 @@
 ## Unreleased
 
 [specs/006-known-limits](specs/006-known-limits/spec.md),
-[specs/012-remove-attic](specs/012-remove-attic/spec.md) and
-[specs/014-module-root-variables](specs/014-module-root-variables/spec.md).
+[specs/012-remove-attic](specs/012-remove-attic/spec.md),
+[specs/013-documentation-covers-every-case](specs/013-documentation-covers-every-case/spec.md)
+and [specs/014-module-root-variables](specs/014-module-root-variables/spec.md).
 Nothing a playbook passes changes.
 
 ### Fixed
@@ -51,6 +52,24 @@ Nothing a playbook passes changes.
   so nothing a user installs changes.
 
 ### Documented
+
+- Every failure a module, the `setup` role or the shared Spack runner can
+  report is now described where a site looks first, by its own words and
+  with what to do: each module's `ansible-doc` (its notes), the README's
+  new section "When a task fails", and the role's README for each way a
+  list of steps is refused. A test holds it, and also fails for an option,
+  return value, step kind or role variable added without documentation.
+- `spack_config`'s documentation says what Spack 1.1 does with a scope
+  whose directory does not exist; every module says it passes Spack's (or
+  git's) own message on.
+- The README's "Building an environment" names a missing module root among
+  the reasons module files are regenerated.
+- A new example, `docs/examples/spack-moved-to-a-new-version.yml`, for a
+  site moving its nodes to a new Spack. Every example, each module's
+  `EXAMPLES` and both READMEs are now held to the `async` form that
+  previews, and the README to no site's names.
+- `docs/examples/cloud-sandbox.yml` says why the sandbox itself chose the
+  site scope.
 
 - `spack_buildcache_push`'s `update_index`: Spack rebuilds the mirror's
   index only after a push that sent something, so a repeat run changes

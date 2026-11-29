@@ -229,6 +229,11 @@ just publish     # from the tag: upload to Galaxy (needs GALAXY_API_KEY)
 
 ### Publishing a release
 
+Before a release is cut, go through the documentation's review list,
+[specs/013-documentation-covers-every-case/checklists/documentation-review.md](specs/013-documentation-covers-every-case/checklists/documentation-review.md),
+under a heading for that release: what the documentation tests cannot
+judge, such as whether each failure says what to do.
+
 A release is published to Galaxy from its tag, in either of two ways,
 which both run `just publish`:
 
