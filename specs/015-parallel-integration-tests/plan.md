@@ -83,7 +83,9 @@ time (SC-001)
 No violations, so Complexity Tracking is not needed. Re-checked after the
 design, and unchanged.
 
-## Decision to confirm
+## Decision to confirm (confirmed 2026-11-29)
+
+The operator answered "yes" on 2026-11-29: the version-less tests go in the pin's group, and FR-003 is amended so.
 
 **The three tests that take no Spack version go in the pin's group,
 `[v1.2.0]`** (R3). They use the pin's Spack, caches and, for two of them,
